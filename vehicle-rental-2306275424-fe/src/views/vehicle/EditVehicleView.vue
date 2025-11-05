@@ -6,6 +6,7 @@ import type { Vehicle, RentalVendor } from '@/interfaces/vehicle.interface'
 import { toast } from 'vue-sonner'
 import axios from 'axios'
 
+
 const router = useRouter()
 const route = useRoute()
 const vehicleStore = useVehicleStore()
@@ -503,19 +504,20 @@ onMounted(async () => {
     		gap: 27px;
   	}
   	.groupIcon {
-    		width: 243.38%;
-    		height: 707.21%;
+    		width: 350%;
+    		height: 850%;
     		position: absolute;
     		margin: 0 !important;
-    		top: -226.79%;
-    		right: -113.5%;
-    		bottom: -380.43%;
-    		left: -29.88%;
+    		top: -250%;
+    		right: -180%;
+    		bottom: -500%;
+    		left: -50%;
     		max-width: 100%;
     		overflow: hidden;
     		max-height: 100%;
     		object-fit: contain;
     		z-index: 0;
+			opacity: 0.15;
   	}
   	.manageVehicleDetails {
     		width: 580px;

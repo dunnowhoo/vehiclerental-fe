@@ -3,7 +3,6 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useVehicleStore } from '@/stores/vehicle/vehicle.store'
 import type { Vehicle } from '@/interfaces/vehicle.interface'
-import { toast } from 'vue-sonner'
 
 // Vehicle images
 import sedanImg from '@/assets/sedan.avif'
@@ -16,9 +15,9 @@ const route = useRoute()
 const vehicleStore = useVehicleStore()
 
 const vehicle = ref<Vehicle | null>(null)
-const loading = ref(false)
-
 const vehicleId = route.params.id as string
+
+const loading = computed(() => vehicleStore.loading)
 
 const getVehicleImage = (type: string) => {
   const typeMap: Record<string, string> = {
@@ -30,30 +29,16 @@ const getVehicleImage = (type: string) => {
   return typeMap[type] || sedanImg
 }
 
-const fetchVehicleDetail = async () => {
-  loading.value = true
-  try {
-    const result = await vehicleStore.getVehicleById(vehicleId)
-    if (result) {
-      vehicle.value = result
-    } else {
-      toast.error('Vehicle not found')
-      router.push({ name: 'vehicles' })
-    }
-  } catch (error) {
-    toast.error('Failed to load vehicle details')
-    router.push({ name: 'vehicles' })
-  } finally {
-    loading.value = false
-  }
-}
-
 const goBack = () => {
   router.push({ name: 'vehicles' })
 }
 
 const goToEdit = () => {
   router.push({ name: 'edit-vehicle', params: { id: vehicleId } })
+}
+
+const formatPrice = (price: number) => {
+  return new Intl.NumberFormat('id-ID').format(price)
 }
 
 const handleDelete = async () => {
@@ -66,8 +51,13 @@ const handleDelete = async () => {
   router.push({ name: 'vehicles' })
 }
 
-onMounted(() => {
-  fetchVehicleDetail()
+onMounted(async () => {
+  const result = await vehicleStore.getVehicleById(vehicleId)
+  if (result) {
+    vehicle.value = result
+  } else {
+    router.push({ name: 'vehicles' })
+  }
 })
 </script>
 
@@ -96,7 +86,7 @@ onMounted(() => {
 												<div :class="$style.vehicleType">{{ vehicle?.type || '-' }}</div>
 											</div>
             						<div :class="$style.carDetailsText">
-              							<div :class="$style.price">${{ vehicle?.price || 0 }}</div>
+              							<div :class="$style.price">Rp{{ formatPrice(vehicle?.price || 0) }}</div>
               							<div :class="$style.day">/ day</div>
             						</div>
           					</div>

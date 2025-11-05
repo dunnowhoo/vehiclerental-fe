@@ -6,10 +6,10 @@ import type { VehicleRequest, RentalVendor } from '@/interfaces/vehicle.interfac
 import { toast } from 'vue-sonner'
 import axios from 'axios'
 
+
 const router = useRouter()
 const vehicleStore = useVehicleStore()
 
-// Form data
 const formData = ref<VehicleRequest>({
   rentalVendorId: 0,
   type: '',
@@ -438,19 +438,20 @@ onMounted(() => {
     		gap: 27px;
   	}
   	.groupIcon {
-    		width: 243.38%;
-    		height: 651.38%;
+    		width: 500%;
+    		height: 100%;
     		position: absolute;
     		margin: 0 !important;
-    		top: -208.88%;
-    		right: -113.5%;
-    		bottom: -342.5%;
-    		left: -29.88%;
-    		max-width: 100%;
+    		top: 0%;
+    		right: -0%;
+    		bottom: -0%;
+    		left: 0%;
+    		max-width: 10000%;
     		overflow: hidden;
-    		max-height: 100%;
+    		max-height: 1000%;
     		object-fit: contain;
     		z-index: 0;
+			opacity: 100;
   	}
   	.expandYourFleet {
     		width: 580px;

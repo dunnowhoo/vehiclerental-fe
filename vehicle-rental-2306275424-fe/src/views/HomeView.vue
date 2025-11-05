@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import VHero from '@/components/sections/VHero.vue'
 import VBanner from '@/components/sections/VBanner.vue'
 import VFooter from '@/components/layout/VFooter.vue'
@@ -29,6 +30,8 @@ import phoneIcon from '@/assets/phone.svg'
 import mailIcon from '@/assets/mail.svg'
 import mapPinIcon from '@/assets/map-pin.svg'
 
+const router = useRouter()
+
 const CharlesLeclerc: string = 'https://akm-img-a-in.tosshub.com/indiatoday/images/story/202401/charles-leclerc-253434178-1x1.jpg?VersionId=oksyyEpou33P22y9Gmax4RFPp9fe1oV';
 const LewisHamilton: string = 'https://img2.51gt3.com/rac/racer/202503/0ff8ae7649b447bd8e023f4e31dc4042.png?x-oss-process=style/_nowm';
 const SatoshiNakamoto: string = 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Satoshi_Nakamoto.jpg/250px-Satoshi_Nakamoto.jpg';
@@ -53,6 +56,10 @@ const fetchStats = async () => {
   } catch (error) {
     console.error('Failed to fetch stats:', error)
   }
+}
+
+const goToBookings = () => {
+  router.push({ name: 'bookings' })
 }
 
 onMounted(() => {
@@ -89,7 +96,7 @@ onMounted(() => {
                 								<div :class="$style.registeredVendors">Registered Vendors</div>
               							</div>
             						</div>
-            						<div :class="$style.iconText">
+            						<div :class="$style.iconText" @click="goToBookings" style="cursor: pointer;">
               							<div :class="$style.iconbg">
                 								<img :src="bookingIcon" alt="Booking Icon" style="width: 32px; height: 32px; filter: brightness(0) invert(1);" />
               							</div>

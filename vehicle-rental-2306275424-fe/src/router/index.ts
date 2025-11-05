@@ -7,6 +7,10 @@ import DetailVehicleView from '../views/vehicle/DetailVehicleView.vue'
 import CreateVehicleView from '../views/vehicle/CreateVehicleView.vue'
 import EditVehicleView from '../views/vehicle/EditVehicleView.vue'
 
+// Booking Views
+import BookingsView from '../views/booking/BookingsView.vue'
+import DetailBookingView from '../views/booking/DetailBookingView.vue'
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -16,6 +20,7 @@ const router = createRouter({
       component: HomeView,
     },
     
+    // Vehicle Routes
     {
       path: '/vehicles',
       name: 'vehicles',
@@ -40,6 +45,18 @@ const router = createRouter({
       path: '/vehicles/:id',
       name: 'detail-vehicle',
       component: DetailVehicleView,
+    },
+
+    // Booking Routes
+    {
+      path: '/bookings',
+      name: 'bookings',
+      component: BookingsView,
+    },
+    {
+      path: '/bookings/:id',
+      name: 'detail-booking',
+      component: DetailBookingView,
     },
   ],
 })

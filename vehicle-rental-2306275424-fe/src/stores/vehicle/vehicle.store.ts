@@ -43,14 +43,10 @@ export const useVehicleStore = defineStore('vehicle', {
                     vehicles = await vehicleService.getAllVehicles();
                 }
 
-                this.vehicles = vehicles;
+                // Sort by ID (ascending)
+                this.vehicles = vehicles.sort((a, b) => a.id.localeCompare(b.id));
                 
-                if (vehicles.length === 0) {
-                    toast.warning('Data kendaraan kosong')
-                } else {
-                    toast.success('Data kendaraan berhasil dimuat')
-                }
-                return vehicles;
+                return this.vehicles;
             } catch (error) {
                 this.error = error instanceof Error ? error.message : 'Unknown error';
                 toast.error(`Error saat memuat kendaraan: ${this.error}`);

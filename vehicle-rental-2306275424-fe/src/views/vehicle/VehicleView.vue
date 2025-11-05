@@ -2,15 +2,12 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useVehicleStore } from '@/stores/vehicle/vehicle.store'
-import type { Vehicle } from '@/interfaces/vehicle.interface'
 
-// Icons
 import sedanIcon from '@/assets/sedan-icon.svg'
 import luxuryIcon from '@/assets/luxury-icon.svg'
 import suvIcon from '@/assets/suv-icon.svg'
 import mpvIcon from '@/assets/mpv-icon.svg'
 
-// Vehicle images
 import sedanImg from '@/assets/sedan.avif'
 import suvImg from '@/assets/suv.avif'
 import luxuryImg from '@/assets/luxury.png'
@@ -21,8 +18,9 @@ const vehicleStore = useVehicleStore()
 
 const searchKeyword = ref('')
 const selectedType = ref<string | null>(null)
-const vehicles = ref<Vehicle[]>([])
-const loading = ref(false)
+
+const vehicles = computed(() => vehicleStore.vehicles)
+const loading = computed(() => vehicleStore.loading)
 
 const vehicleTypes = [
   { name: 'All vehicles', value: null, icon: null },
@@ -33,18 +31,10 @@ const vehicleTypes = [
 ]
 
 const fetchVehicles = async () => {
-  loading.value = true
-  try {
-    const result = await vehicleStore.fetchVehicles(
-      selectedType.value || undefined,
-      searchKeyword.value || undefined
-    )
-    vehicles.value = (result || []).sort((a, b) => {
-      return a.id.localeCompare(b.id)
-    })
-  } finally {
-    loading.value = false
-  }
+  await vehicleStore.fetchVehicles(
+    selectedType.value || undefined,
+    searchKeyword.value || undefined
+  )
 }
 
 const handleSearch = () => {
@@ -68,6 +58,10 @@ const getVehicleImage = (type: string) => {
 
 const viewDetails = (vehicleId: string) => {
   router.push({ name: 'detail-vehicle', params: { id: vehicleId } })
+}
+
+const formatPrice = (price: number) => {
+  return new Intl.NumberFormat('id-ID').format(price)
 }
 
 const goToCreate = () => {
@@ -153,7 +147,7 @@ onMounted(() => {
                   									<div :class="$style.sedan">{{ vehicle.type }}</div>
                 								</div>
                 								<div :class="$style.text3">
-                  									<div :class="$style.priceAmount">${{ vehicle.price }}</div>
+                  									<div :class="$style.priceAmount">Rp{{ formatPrice(vehicle.price) }}</div>
                   									<div :class="$style.perDay">per day</div>
                 								</div>
               							</div>
