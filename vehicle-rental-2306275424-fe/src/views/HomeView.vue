@@ -6,6 +6,7 @@ import VFooter from '@/components/layout/VFooter.vue'
 import siluetIcon from '@/assets/siluet.svg'
 import carImage from '@/assets/images/car.png'
 import groupIcon from '@/assets/ban.svg'
+import banIcon from '@/assets/ban2.svg'
 
 // Icons for counter cards
 import carIcon from '@/assets/curry.png'
@@ -35,12 +36,10 @@ import AppStoreIcon from '@/assets/appstore.png'
 import GooglePlayIcon from '@/assets/gplay.png'
 import Logo from '@/assets/logo.svg'
 
-// Stats data
 const registeredVehicles = ref<number>(0)
 const registeredVendors = ref<number>(0)
 const bookingsMade = ref<number>(0)
 
-// Fetch stats from backend
 const fetchStats = async () => {
   try {
     const response = await fetch('http://localhost:8080/')
@@ -53,7 +52,6 @@ const fetchStats = async () => {
     }
   } catch (error) {
     console.error('Failed to fetch stats:', error)
-    // Keep default values on error
   }
 }
 
@@ -127,10 +125,9 @@ onMounted(() => {
         				</div>
       			</div>
       			<div :class="$style.banner2">
-        				<div :class="$style.frameParent">
+        				<div :class="$style.frameParent" :style="{ backgroundImage: `url(${banIcon})` }">
           					<div :class="$style.frameGroup">
             						<div :class="$style.groupParent">
-              							<img :class="$style.homepageGroupIcon" alt="" />
               							<b :class="$style.lookingForA">Looking for a car?</b>
                 								<div :class="$style.div">+62 812 345 678</div>
                 								<div :class="$style.dontHesitateTo">Don't hesitate to call us or book directly to get the best offer today.</div>
@@ -282,6 +279,7 @@ onMounted(() => {
                     										overflow: hidden;
                     										text-overflow: ellipsis;
                     										-webkit-line-clamp: 2;
+                    										line-clamp: 2;
                     										-webkit-box-orient: vertical;
                   									}
                   									.counter {
@@ -421,6 +419,9 @@ onMounted(() => {
                     										height: 427px;
                     										border-radius: 20px;
                     										background-color: #1ba0e2;
+                    										background-size: cover;
+                    										background-position: center;
+                    										background-repeat: no-repeat;
                     										overflow: hidden;
                     										flex-shrink: 0;
                     										display: flex;
@@ -444,33 +445,17 @@ onMounted(() => {
                     										position: relative;
                     										gap: 24px;
                   									}
-                  									.homepageGroupIcon {
-                    										width: 295.87%;
-                    										height: 90.05%;
-                    										position: absolute;
-                    										margin: 0 !important;
-                    										top: -30.91%;
-                    										right: -36.46%;
-                    										bottom: 40.86%;
-                    										left: -159.42%;
-                    										max-width: 100%;
-                    										overflow: hidden;
-                    										max-height: 100%;
-                    										z-index: 0;
-                  									}
                   									.lookingForA {
                     										position: relative;
                     										overflow: hidden;
                     										text-overflow: ellipsis;
                     										white-space: nowrap;
-                    										z-index: 1;
                   									}
                   									.div {
                     										position: relative;
                     										font-size: 40px;
                     										line-height: 26px;
                     										font-weight: 600;
-                    										z-index: 2;
                   									}
                   									.dontHesitateTo {
                     										width: 386px;
@@ -481,8 +466,8 @@ onMounted(() => {
                     										overflow: hidden;
                     										text-overflow: ellipsis;
                     										-webkit-line-clamp: 2;
+                    										line-clamp: 2;
                     										-webkit-box-orient: vertical;
-                    										z-index: 3;
                   									}
                   									.button {
                     										height: 40px;
@@ -574,6 +559,7 @@ onMounted(() => {
                     										overflow: hidden;
                     										text-overflow: ellipsis;
                     										-webkit-line-clamp: 2;
+                    										line-clamp: 2;
                     										-webkit-box-orient: vertical;
                   									}
                   									.cards {
@@ -781,6 +767,7 @@ onMounted(() => {
                     										overflow: hidden;
                     										text-overflow: ellipsis;
                     										-webkit-line-clamp: 4;
+                    										line-clamp: 4;
                     										-webkit-box-orient: vertical;
                   									}
                   									.socialIcons {

@@ -28,19 +28,16 @@ const vendors = ref<RentalVendor[]>([])
 const loading = ref(false)
 const errors = ref<Record<string, string>>({})
 
-// Dropdown options
 const vehicleTypes = ['Sedan', 'SUV', 'MPV', 'Luxury']
 const transmissionTypes = ['Manual', 'Automatic']
 const fuelTypes = ['Bensin', 'Diesel', 'Listrik', 'Hybrid']
 
-// Computed: Available locations based on selected vendor
 const availableLocations = computed(() => {
   if (!formData.value.rentalVendorId) return []
   const vendor = vendors.value.find(v => v.id === formData.value.rentalVendorId)
   return vendor?.listOfLocations || []
 })
 
-// Fetch vendors from backend
 const fetchVendors = async () => {
   try {
     const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
@@ -48,7 +45,6 @@ const fetchVendors = async () => {
     const response = await axios.get(`${API_URL}/vendors`)
     console.log('Vendors response:', response.data)
     
-    // Handle different response formats
     if (response.data.data) {
       vendors.value = response.data.data
     } else if (Array.isArray(response.data)) {
@@ -64,7 +60,6 @@ const fetchVendors = async () => {
   }
 }
 
-// Validation
 const validateForm = (): boolean => {
   errors.value = {}
   
@@ -116,12 +111,10 @@ const validateForm = (): boolean => {
   return Object.keys(errors.value).length === 0
 }
 
-// Handle vendor change - reset location when vendor changes
 const handleVendorChange = () => {
   formData.value.location = ''
 }
 
-// Submit form
 const handleSubmit = async () => {
   if (!validateForm()) {
     toast.error('Please fix the errors in the form')
@@ -134,19 +127,16 @@ const handleSubmit = async () => {
     toast.success('Vehicle created successfully!')
     router.push({ name: 'vehicles' })
   } catch (error: any) {
-    // Error already handled in store with toast
     console.error('Error creating vehicle:', error)
   } finally {
     loading.value = false
   }
 }
 
-// Cancel
 const handleCancel = () => {
   router.push({ name: 'vehicles' })
 }
 
-// Go to vehicle list
 const goToVehicleList = () => {
   router.push({ name: 'vehicles' })
 }
@@ -378,6 +368,8 @@ onMounted(() => {
   	font-size: 60px;
   	color: #fff;
   	font-family: 'Work Sans';
+  	margin-top: 25px;
+    margin-bottom: 25px;
 }
   	.hero2 {
     		align-self: stretch;

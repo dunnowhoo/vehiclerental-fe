@@ -158,6 +158,7 @@ import Logo from '@/assets/logo.svg'
                     										overflow: hidden;
                     										text-overflow: ellipsis;
                     										-webkit-line-clamp: 2;
+                    										line-clamp: 2;
                     										-webkit-box-orient: vertical;
                   									}
                   									.counter {
@@ -357,6 +358,7 @@ import Logo from '@/assets/logo.svg'
                     										overflow: hidden;
                     										text-overflow: ellipsis;
                     										-webkit-line-clamp: 2;
+                    										line-clamp: 2;
                     										-webkit-box-orient: vertical;
                     										z-index: 3;
                   									}
@@ -450,6 +452,7 @@ import Logo from '@/assets/logo.svg'
                     										overflow: hidden;
                     										text-overflow: ellipsis;
                     										-webkit-line-clamp: 2;
+                    										line-clamp: 2;
                     										-webkit-box-orient: vertical;
                   									}
                   									.cards {
@@ -543,6 +546,8 @@ import Logo from '@/assets/logo.svg'
                     										text-align: left;
                     										font-size: 16px;
                     										color: #000;
+                    										border-top: 1px solid rgba(0, 0, 0, 0.1);
+                    										box-shadow: 0 -1px 3px 0 rgba(0, 0, 0, 0.1);
                   									}
                   									.iconsTextButtons {
                     										display: flex;
@@ -657,6 +662,7 @@ import Logo from '@/assets/logo.svg'
                     										overflow: hidden;
                     										text-overflow: ellipsis;
                     										-webkit-line-clamp: 4;
+                    										line-clamp: 4;
                     										-webkit-box-orient: vertical;
                   									}
                   									.socialIcons {

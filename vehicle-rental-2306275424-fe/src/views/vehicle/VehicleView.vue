@@ -39,7 +39,6 @@ const fetchVehicles = async () => {
       selectedType.value || undefined,
       searchKeyword.value || undefined
     )
-    // Sort by ID ascending
     vehicles.value = (result || []).sort((a, b) => {
       return a.id.localeCompare(b.id)
     })

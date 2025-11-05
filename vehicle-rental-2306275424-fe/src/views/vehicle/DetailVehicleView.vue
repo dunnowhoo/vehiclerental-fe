@@ -138,7 +138,7 @@ onMounted(() => {
 												</svg>
               							<div :class="$style.text2">
                 								<div :class="$style.label">Vendor</div>
-                								<div :class="$style.value">{{ vehicle.rentalVendor?.name || '-' }}</div>
+                								<div :class="$style.value">{{ vehicle?.rentalVendorName || '-' }}</div>
               							</div>
             						</div>
 
@@ -198,7 +198,7 @@ onMounted(() => {
 												</svg>
               							<div :class="$style.text2">
                 								<div :class="$style.label">Year</div>
-                								<div :class="$style.value">{{ vehicle?.year || '-' }}</div>
+                								<div :class="$style.value">{{ vehicle?.productionYear || '-' }}</div>
               							</div>
             						</div>
 
@@ -498,9 +498,9 @@ onMounted(() => {
 	font-weight: 600;
 	text-transform: capitalize;
 	color: #000;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: break-word;
+	word-wrap: break-word;
+	word-break: break-word;
 }
 .backSection {
 	align-self: stretch;

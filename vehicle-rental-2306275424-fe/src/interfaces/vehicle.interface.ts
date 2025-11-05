@@ -1,14 +1,16 @@
 export interface Vehicle {
   id: string;
+  rentalVendorId: number;
+  rentalVendorName: string;
   licensePlate: string;
   brand: string;
   model: string;
   type: string;
-  year: number;
+  productionYear: number;  
   capacity: number;
   transmission: string;
   fuelType: string;
-  price: number;  // Backend uses 'price' not 'rentPerDay'
+  price: number;  
   location: string;
   status: string;
   rentalVendor: {
@@ -24,16 +26,17 @@ export interface Vehicle {
 
 export interface VehicleRequest {
   rentalVendorId: number;
-  type: string;              // Sedan, SUV, MPV, Luxury
+  type: string;              
   brand: string;
   model: string;
   productionYear: number;
   location: string;
   licensePlate: string;
   capacity: number;
-  transmission: string;      // Manual, Automatic
-  fuelType: string;          // Bensin, Diesel, Listrik, Hybrid
+  transmission: string;      
+  fuelType: string;          
   price: number;
+  status?: string;           
 }
 
 export interface HomeStats {
