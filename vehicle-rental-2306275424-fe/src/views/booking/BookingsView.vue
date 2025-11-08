@@ -121,11 +121,11 @@ onMounted(async () => {
       <div :class="$style.header">
         <h2 :class="$style.pageTitle">All Bookings</h2>
         <div :class="$style.buttonGroup">
-          <button :class="$style.btnPrimary" @click="goToCreateBooking">
-            Create A New Booking
-          </button>
           <button :class="$style.btnSecondary" @click="goToStatistics">
-            Statistics
+            📊 Statistics
+          </button>
+          <button :class="$style.btnPrimary" @click="goToCreateBooking">
+            + Create New Booking
           </button>
         </div>
       </div>

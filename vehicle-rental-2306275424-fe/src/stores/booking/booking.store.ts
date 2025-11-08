@@ -39,6 +39,7 @@ export const useBookingStore = defineStore('booking', () => {
   }
 
   const searchAvailableVehicles = async (searchData: {
+    includeDriver: boolean
     pickUpTime: string
     dropOffTime: string
     pickUpLocation: string
@@ -87,11 +88,13 @@ export const useBookingStore = defineStore('booking', () => {
 
   const updateBookingDetails = async (updateData: {
     id: string
-    pickUpTime: string
-    dropOffTime: string
+    includeDriver: boolean
     pickUpLocation: string
     dropOffLocation: string
-    includeDriver: boolean
+    pickUpTime: string
+    dropOffTime: string
+    capacityNeeded: number
+    transmissionNeeded: string
   }) => {
     loading.value = true
     try {

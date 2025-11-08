@@ -24,6 +24,7 @@ export class BookingService {
   }
 
   async searchAvailableVehicles(searchData: {
+    includeDriver: boolean
     pickUpTime: string
     dropOffTime: string
     pickUpLocation: string
@@ -57,11 +58,13 @@ export class BookingService {
 
   async updateBookingDetails(updateData: {
     id: string
-    pickUpTime: string
-    dropOffTime: string
+    includeDriver: boolean
     pickUpLocation: string
     dropOffLocation: string
-    includeDriver: boolean
+    pickUpTime: string
+    dropOffTime: string
+    capacityNeeded: number
+    transmissionNeeded: string
   }): Promise<RentalBooking> {
     const response = await axios.put(`${API_URL}/bookings/update-details`, updateData)
     return response.data.data
@@ -96,6 +99,13 @@ export class BookingService {
 
   async cancelBooking(id: string): Promise<RentalBooking> {
     const response = await axios.delete(`${API_URL}/bookings/${id}/delete`)
+    return response.data.data
+  }
+
+  async getBookingChartData(period: string, year: number): Promise<import('@/interfaces/booking.interface').BookingChartData> {
+    const response = await axios.get(`${API_URL}/bookings/chart`, {
+      params: { period, year }
+    })
     return response.data.data
   }
 }

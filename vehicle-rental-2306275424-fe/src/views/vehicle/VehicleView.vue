@@ -69,7 +69,7 @@ const goToCreate = () => {
 }
 
 const goToStatistics = () => {
-  router.push({ name: 'vehicle-statistics' })
+  router.push({ name: 'booking-statistics' })
 }
 
 onMounted(() => {
@@ -512,9 +512,9 @@ onMounted(() => {
   	.automat {
     		position: relative;
     		text-transform: capitalize;
-    		overflow: hidden;
-    		text-overflow: ellipsis;
-    		white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap; 
   	}
   	.g17Icon {
     		height: 24px;

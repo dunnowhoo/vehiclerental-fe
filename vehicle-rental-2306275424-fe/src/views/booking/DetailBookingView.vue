@@ -2,12 +2,14 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBookingStore } from '@/stores/booking/booking.store'
+import { toast } from 'vue-sonner'
 
 const route = useRoute()
 const router = useRouter()
 const bookingStore = useBookingStore()
 
 const showAddOnsModal = ref(false)
+const showCancelModal = ref(false)
 const bookingId = route.params.id as string
 
 const booking = computed(() => bookingStore.currentBooking)
@@ -19,6 +21,26 @@ const canUpdateDetails = computed(() => isUpcoming.value)
 const canUpdateAddOns = computed(() => isUpcoming.value)
 const canUpdateStatus = computed(() => isUpcoming.value || isOngoing.value)
 const canCancel = computed(() => isUpcoming.value)
+
+const cancelWarningMessage = computed(() => {
+  if (!booking.value) return ''
+  const now = new Date()
+  const pickupTime = new Date(booking.value.pickUpTime)
+  const beforePickup = now < pickupTime
+  
+  if (beforePickup) {
+    return 'You are cancelling before the pickup time. Your total price will be refunded to Rp0.'
+  } else {
+    return 'You are cancelling after the pickup time. Your total price will remain unchanged.'
+  }
+})
+
+const willBeRefunded = computed(() => {
+  if (!booking.value) return false
+  const now = new Date()
+  const pickupTime = new Date(booking.value.pickUpTime)
+  return now < pickupTime
+})
 
 const formatDateTime = (dateTime: string) => {
   if (!dateTime) return '-'
@@ -43,19 +65,23 @@ const goToVehicleDetail = () => {
 }
 
 const handleUpdateDetails = () => {
-  router.push({ name: 'edit-booking', params: { id: bookingId } })
+  router.push({ name: 'update-booking-details', params: { id: bookingId } })
 }
 
 const handleUpdateAddOns = () => {
-  router.push({ name: 'edit-booking-addons', params: { id: bookingId } })
+  router.push({ name: 'update-booking-addons', params: { id: bookingId } })
 }
 
 const handleUpdateStatus = () => {
   router.push({ name: 'update-booking-status', params: { id: bookingId } })
 }
 
-const handleCancelBooking = async () => {
-  if (!confirm('Are you sure you want to cancel this booking?')) return
+const handleCancelBooking = () => {
+  showCancelModal.value = true
+}
+
+const confirmCancel = async () => {
+  showCancelModal.value = false
   
   try {
     await bookingStore.cancelBooking(bookingId)
@@ -180,6 +206,10 @@ onMounted(async () => {
         <div :class="$style.card">
           <h2 :class="$style.cardTitle">Booking Details</h2>
           <div :class="$style.infoRow">
+            <span :class="$style.label">Booking ID:</span>
+            <span :class="$style.value">{{ booking.id }}</span>
+          </div>
+          <div :class="$style.infoRow">
             <span :class="$style.label">Capacity Needed:</span>
             <span :class="$style.value">{{ booking.capacityNeeded || '-' }}</span>
           </div>
@@ -251,6 +281,58 @@ onMounted(async () => {
           </div>
           <div v-else :class="$style.emptyState">
             <p>No add-ons selected for this booking</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cancel Confirmation Modal -->
+    <div v-if="showCancelModal" :class="$style.modal" @click="showCancelModal = false">
+      <div :class="$style.modalContent" @click.stop>
+        <div :class="$style.modalHeader">
+          <h2>Cancel Booking Confirmation</h2>
+          <button @click="showCancelModal = false" :class="$style.modalClose">×</button>
+        </div>
+        <div :class="$style.modalBody">
+          <div :class="$style.cancelWarning">
+            <div :class="$style.warningIcon">⚠️</div>
+            <h3>Are you sure you want to cancel this booking?</h3>
+          </div>
+
+          <div :class="$style.cancelDetails">
+            <div :class="$style.detailRow">
+              <span :class="$style.detailLabel">Booking ID:</span>
+              <span :class="$style.detailValue">{{ booking?.id }}</span>
+            </div>
+            <div :class="$style.detailRow">
+              <span :class="$style.detailLabel">Vehicle:</span>
+              <span :class="$style.detailValue">{{ booking?.vehicleBrand }} {{ booking?.vehicleModel }}</span>
+            </div>
+            <div :class="$style.detailRow">
+              <span :class="$style.detailLabel">Pickup Time:</span>
+              <span :class="$style.detailValue">{{ formatDateTime(booking?.pickUpTime || '') }}</span>
+            </div>
+            <div :class="$style.detailRow">
+              <span :class="$style.detailLabel">Current Total:</span>
+              <span :class="$style.detailValue">{{ formatCurrency(booking?.totalPrice || 0) }}</span>
+            </div>
+          </div>
+
+          <div :class="willBeRefunded ? $style.refundNotice : $style.noRefundNotice">
+            <div :class="$style.noticeIcon">{{ willBeRefunded ? '✓' : 'ℹ️' }}</div>
+            <div :class="$style.noticeText">
+              <strong>{{ willBeRefunded ? 'Full Refund' : 'No Refund' }}</strong>
+              <p>{{ cancelWarningMessage }}</p>
+            </div>
+          </div>
+
+          <div :class="$style.modalActions">
+            <button @click="showCancelModal = false" :class="$style.btnCancelAction">
+              Keep Booking
+            </button>
+            <button @click="confirmCancel" :class="$style.btnConfirmCancel">
+              Yes, Cancel Booking
+            </button>
           </div>
         </div>
       </div>
@@ -605,6 +687,149 @@ onMounted(async () => {
   margin: 0;
 }
 
+/* Cancel Modal Styles */
+.cancelWarning {
+  text-align: center;
+  padding: 1.5rem;
+  background-color: #fff3cd;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.warningIcon {
+  font-size: 3rem;
+  margin-bottom: 0.5rem;
+}
+
+.cancelWarning h3 {
+  color: #856404;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.cancelDetails {
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.detailRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.detailRow:last-child {
+  border-bottom: none;
+}
+
+.detailLabel {
+  font-weight: 600;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.detailValue {
+  color: #1a1a1a;
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.refundNotice {
+  background-color: #d4edda;
+  border: 1px solid #c3e6cb;
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.noRefundNotice {
+  background-color: #d1ecf1;
+  border: 1px solid #bee5eb;
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.noticeIcon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.noticeText {
+  flex: 1;
+}
+
+.noticeText strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #155724;
+  font-size: 0.875rem;
+}
+
+.noRefundNotice .noticeText strong {
+  color: #0c5460;
+}
+
+.noticeText p {
+  margin: 0;
+  color: #155724;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.noRefundNotice .noticeText p {
+  color: #0c5460;
+}
+
+.modalActions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+.btnCancelAction {
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid #dee2e6;
+  background-color: white;
+  color: #495057;
+  font-size: 0.875rem;
+}
+
+.btnCancelAction:hover {
+  background-color: #f8f9fa;
+  border-color: #adb5bd;
+}
+
+.btnConfirmCancel {
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  background-color: #dc3545;
+  color: white;
+  font-size: 0.875rem;
+}
+
+.btnConfirmCancel:hover {
+  background-color: #c82333;
+  transform: translateY(-1px);
+}
+
 @media (max-width: 768px) {
   .container {
     padding: 1rem;
@@ -627,6 +852,15 @@ onMounted(async () => {
 
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .modalActions {
+    flex-direction: column-reverse;
+  }
+
+  .btnCancelAction,
+  .btnConfirmCancel {
+    width: 100%;
   }
 }
 </style>
