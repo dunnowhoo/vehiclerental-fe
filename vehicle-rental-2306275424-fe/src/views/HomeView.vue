@@ -5,7 +5,6 @@ import VHero from '@/components/sections/VHero.vue'
 import VBanner from '@/components/sections/VBanner.vue'
 import VFooter from '@/components/layout/VFooter.vue'
 import siluetIcon from '@/assets/siluet.svg'
-import carImage from '@/assets/images/car.png'
 import groupIcon from '@/assets/ban.svg'
 import banIcon from '@/assets/ban2.svg'
 
@@ -45,7 +44,7 @@ const bookingsMade = ref<number>(0)
 
 const fetchStats = async () => {
   try {
-    const response = await fetch('http://localhost:8080/')
+    const response = await fetch('http://2306275424-be.hafizmuh.site')
     const data = await response.json()
     
     if (data.status === 200 && data.data) {

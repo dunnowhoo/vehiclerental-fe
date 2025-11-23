@@ -84,7 +84,7 @@ const fetchVehicleData = async () => {
 
 const fetchVendors = async () => {
   try {
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+    const API_URL = import.meta.env.VITE_API_URL
     const response = await axios.get(`${API_URL}/vendors`)
     
     if (response.data.data) {

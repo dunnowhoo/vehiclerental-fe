@@ -40,7 +40,7 @@ const availableLocations = computed(() => {
 
 const fetchVendors = async () => {
   try {
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+    const API_URL = import.meta.env.VITE_API_URL || ''
     console.log('Fetching vendors from:', `${API_URL}/vendors`)
     const response = await axios.get(`${API_URL}/vendors`)
     console.log('Vendors response:', response.data)

@@ -1,7 +1,7 @@
 import axios from 'axios'
 import type { RentalBooking } from '@/interfaces/booking.interface'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+const API_URL = import.meta.env.VITE_API_URL;
 
 export class BookingService {
   private static instance: BookingService
