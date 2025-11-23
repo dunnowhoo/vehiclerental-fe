@@ -36,12 +36,12 @@ deploy:
     - chmod 600 ~/.ssh/id_rsa
     - ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
   script:
-    - sed "s|REPLACE_ME_TAG|$IMAGE_TAG|g" k8s/deployment.yaml > deployment.yaml
+    - sed "s|REPLACE_ME_TAG|$IMAGE_TAG|g" $APP_DIR/k8s/deployment.yaml > deployment.yaml
     - ssh $EC2_USER@$EC2_HOST "mkdir -p ~/app/k8s"
 
     - scp deployment.yaml $EC2_USER@$EC2_HOST:~/app/k8s/deployment.yaml
-    - scp k8s/service.yaml $EC2_USER@$EC2_HOST:~/app/k8s/service.yaml
-    - scp k8s/ingress.yaml $EC2_USER@$EC2_HOST:~/app/k8s/ingress.yaml
+    - scp $APP_DIR/k8s/service.yaml $EC2_USER@$EC2_HOST:~/app/k8s/service.yaml
+    - scp $APP_DIR/k8s/ingress.yaml $EC2_USER@$EC2_HOST:~/app/k8s/ingress.yaml
 
     - ssh $EC2_USER@$EC2_HOST "
         sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl apply -f ~/app/k8s/deployment.yaml &&
