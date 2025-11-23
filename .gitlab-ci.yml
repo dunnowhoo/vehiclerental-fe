@@ -1,2 +1,2 @@
 include:
-  - local: 'vehicle-fe/vehicle-rental-2306275424-fe/.gitlab-ci.yml'
+  - local: 'vehicle-rental-2306275424-fe/.gitlab-ci.yml'
