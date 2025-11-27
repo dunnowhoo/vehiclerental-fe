@@ -1,4 +1,4 @@
-import axios from 'axios'
+import api from '../api'
 import type { RentalBooking } from '@/interfaces/booking.interface'
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -14,12 +14,12 @@ export class BookingService {
   }
 
   async getAllBookings(): Promise<RentalBooking[]> {
-    const response = await axios.get(`${API_URL}/bookings`)
+    const response = await api.get(`/bookings`)
     return response.data.data
   }
 
   async getBookingById(id: string): Promise<RentalBooking> {
-    const response = await axios.get(`${API_URL}/bookings/${id}`)
+    const response = await api.get(`/bookings/${id}`)
     return response.data.data
   }
 
@@ -32,7 +32,7 @@ export class BookingService {
     capacityNeeded: number
     transmissionNeeded: string
   }): Promise<any[]> {
-    const response = await axios.post(`${API_URL}/bookings/search`, searchData)
+    const response = await api.post(`/bookings/search`, searchData)
     return response.data.data
   }
 
@@ -47,12 +47,12 @@ export class BookingService {
     includeDriver: boolean
     addOnIds?: string[]
   }): Promise<RentalBooking> {
-    const response = await axios.post(`${API_URL}/bookings/create`, bookingData)
+    const response = await api.post(`/bookings/create`, bookingData)
     return response.data.data
   }
 
   async getBookingForUpdateDetails(id: string): Promise<RentalBooking> {
-    const response = await axios.get(`${API_URL}/bookings/${id}/update-details`)
+    const response = await api.get(`/bookings/${id}/update-details`)
     return response.data.data
   }
 
@@ -66,12 +66,12 @@ export class BookingService {
     capacityNeeded: number
     transmissionNeeded: string
   }): Promise<RentalBooking> {
-    const response = await axios.put(`${API_URL}/bookings/update-details`, updateData)
+    const response = await api.put(`/bookings/update-details`, updateData)
     return response.data.data
   }
 
   async getBookingStatusInfo(id: string): Promise<any> {
-    const response = await axios.get(`${API_URL}/bookings/${id}/update-status`)
+    const response = await api.get(`/bookings/${id}/update-status`)
     return response.data.data
   }
 
@@ -80,12 +80,12 @@ export class BookingService {
     newStatus: string
     actualDropOffTime?: string
   }): Promise<RentalBooking> {
-    const response = await axios.put(`${API_URL}/bookings/update-status`, updateData)
+    const response = await api.put(`/bookings/update-status`, updateData)
     return response.data.data
   }
 
   async getBookingForUpdateAddOns(id: string): Promise<RentalBooking> {
-    const response = await axios.get(`${API_URL}/bookings/${id}/update-addons`)
+    const response = await api.get(`/bookings/${id}/update-addons`)
     return response.data.data
   }
 
@@ -93,17 +93,17 @@ export class BookingService {
     id: string
     addOnIds: string[]
   }): Promise<RentalBooking> {
-    const response = await axios.put(`${API_URL}/bookings/update-addons`, updateData)
+    const response = await api.put(`/bookings/update-addons`, updateData)
     return response.data.data
   }
 
   async cancelBooking(id: string): Promise<RentalBooking> {
-    const response = await axios.delete(`${API_URL}/bookings/${id}/delete`)
+    const response = await api.delete(`/bookings/${id}/delete`)
     return response.data.data
   }
 
   async getBookingChartData(period: string, year: number): Promise<import('@/interfaces/booking.interface').BookingChartData> {
-    const response = await axios.get(`${API_URL}/bookings/chart`, {
+    const response = await api.get(`/bookings/chart`, {
       params: { period, year }
     })
     return response.data.data

@@ -1,14 +1,34 @@
 <script setup lang="ts">
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth.store'
 import logoSvg from '@/assets/logo.svg'
 
 const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
 
 const isActive = (path: string) => {
   if (path === '/') {
     return route.path === '/'
   }
   return route.path === path || route.path.startsWith(path + '/')
+}
+
+const handleLogout = async () => {
+  await authStore.logout()
+  router.push('/login')
+}
+
+// Check if user can see menu item based on role
+const canSeeMenuItem = (roles?: string[]) => {
+  if (!roles || roles.length === 0) return true
+  const result = roles.some(role => authStore.hasRole(role))
+  console.log('VNavbar canSeeMenuItem:', {
+    requiredRoles: roles,
+    userRoles: authStore.userInfo?.roles,
+    result
+  })
+  return result
 }
 </script>
 
@@ -23,7 +43,7 @@ const isActive = (path: string) => {
         </RouterLink>
 
         <!-- Navigation Menu -->
-        <nav class="flex items-center gap-8">
+        <nav v-if="authStore.isAuthenticated" class="flex items-center gap-8">
           <RouterLink 
             to="/" 
             :class="[
@@ -36,6 +56,7 @@ const isActive = (path: string) => {
             Home
           </RouterLink>
           <RouterLink 
+            v-if="canSeeMenuItem(['SUPERADMIN', 'RENTAL_VENDOR'])"
             to="/vehicles" 
             :class="[
               'font-semibold transition-colors pb-1',
@@ -57,19 +78,54 @@ const isActive = (path: string) => {
           >
             Bookings
           </RouterLink>
+          <RouterLink 
+            v-if="canSeeMenuItem(['SUPERADMIN', 'RENTAL_VENDOR'])"
+            to="/maintenance" 
+            :class="[
+              'font-semibold transition-colors pb-1',
+              isActive('/maintenance') 
+                ? 'text-primary border-b-2 border-primary' 
+                : 'text-black hover:text-primary'
+            ]"
+          >
+            Maintenance
+          </RouterLink>
+          <RouterLink 
+            v-if="canSeeMenuItem(['SUPERADMIN', 'CUSTOMER'])"
+            to="/loyalty/coupons" 
+            :class="[
+              'font-semibold transition-colors pb-1',
+              isActive('/loyalty') 
+                ? 'text-primary border-b-2 border-primary' 
+                : 'text-black hover:text-primary'
+            ]"
+          >
+            Loyalty
+          </RouterLink>
         </nav>
 
-        <!-- Help Section -->
-        <div class="flex items-center gap-3">
-          <div class="bg-secondary rounded-full p-2.5">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-            </svg>
+        <!-- User Info and Logout -->
+        <div v-if="authStore.isAuthenticated" class="flex items-center gap-4">
+          <div class="text-right">
+            <div class="text-sm font-semibold text-black">{{ authStore.userInfo?.name }}</div>
+            <div class="text-xs text-gray-600">{{ authStore.userInfo?.roles?.join(', ') }}</div>
           </div>
-          <div class="text-left">
-            <div class="text-xs text-gray-600 font-normal">Need help?</div>
-            <div class="text-base font-bold text-black">911</div>
-          </div>
+          <button
+            @click="handleLogout"
+            class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md font-semibold transition-colors"
+          >
+            Logout
+          </button>
+        </div>
+
+        <!-- Login Button (when not authenticated) -->
+        <div v-else class="flex items-center gap-3">
+          <RouterLink 
+            to="/login"
+            class="bg-primary hover:bg-primary/90 text-white px-6 py-2 rounded-md font-semibold transition-colors"
+          >
+            Login
+          </RouterLink>
         </div>
       </div>
     </div>

@@ -42,9 +42,11 @@ const registeredVehicles = ref<number>(0)
 const registeredVendors = ref<number>(0)
 const bookingsMade = ref<number>(0)
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 const fetchStats = async () => {
   try {
-    const response = await fetch('http://2306275424-be.hafizmuh.site')
+    const response = await fetch(API_URL)
     const data = await response.json()
     
     if (data.status === 200 && data.data) {

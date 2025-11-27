@@ -1,4 +1,4 @@
-import axios from 'axios'
+import api from '../api'
 import type { RentalAddOn } from '@/interfaces/booking.interface'
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -14,7 +14,7 @@ export class AddOnService {
   }
 
   async getAllAddOns(): Promise<RentalAddOn[]> {
-    const response = await axios.get(`${API_URL}/addons`)
+    const response = await api.get(`/addons`)
     return response.data.data
   }
 }

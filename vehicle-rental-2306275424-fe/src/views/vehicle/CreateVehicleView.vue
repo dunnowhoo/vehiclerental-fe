@@ -2,13 +2,15 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useVehicleStore } from '@/stores/vehicle/vehicle.store'
+import { useAuthStore } from '@/stores/auth.store'
 import type { VehicleRequest, RentalVendor } from '@/interfaces/vehicle.interface'
 import { toast } from 'vue-sonner'
-import axios from 'axios'
+import api from '@/services/api'
 
 
 const router = useRouter()
 const vehicleStore = useVehicleStore()
+const authStore = useAuthStore()
 
 const formData = ref<VehicleRequest>({
   rentalVendorId: 0,
@@ -40,9 +42,13 @@ const availableLocations = computed(() => {
 
 const fetchVendors = async () => {
   try {
-    const API_URL = import.meta.env.VITE_API_URL || ''
-    console.log('Fetching vendors from:', `${API_URL}/vendors`)
-    const response = await axios.get(`${API_URL}/vendors`)
+    // Restore token if not in store
+    if (!authStore.token) {
+      authStore.restoreFromLocalStorage()
+    }
+    
+    console.log('Fetching vendors from /vendors')
+    const response = await api.get('/vendors')
     console.log('Vendors response:', response.data)
     
     if (response.data.data) {
