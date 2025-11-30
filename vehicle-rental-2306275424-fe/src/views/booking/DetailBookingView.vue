@@ -94,6 +94,16 @@ const goBack = () => {
   router.push({ name: 'bookings' })
 }
 
+const handleInsurance = () => {
+  if (booking.value?.insurancePolicyId) {
+    // View existing policy
+    window.location.href = `${import.meta.env.VITE_API_POLICY_URL}/policies/${booking.value.insurancePolicyId}`
+  } else {
+    // Create new policy
+    window.location.href = `${import.meta.env.VITE_API_POLICY_URL}/policies/create?bookingId=${bookingId}`
+  }
+}
+
 onMounted(async () => {
   try {
     await bookingStore.fetchBookingById(bookingId)
@@ -148,6 +158,17 @@ onMounted(async () => {
             :class="$style.btnDanger"
           >
             Cancel Booking
+          </button>
+          
+          <button 
+            @click="handleInsurance"
+            :disabled="!isUpcoming"
+            :class="[
+              $style.btnPrimary, 
+              !isUpcoming && $style.btnDisabled
+            ]"
+          >
+            {{ booking?.insurancePolicyId ? 'View Insurance Policy' : 'Add Insurance Policy' }}
           </button>
         </div>
       </div>
@@ -574,6 +595,17 @@ onMounted(async () => {
 .btnBack:hover {
   background-color: #5a6268;
   transform: translateY(-1px);
+}
+
+.btnDisabled {
+  background-color: #ccc !important;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.btnDisabled:hover {
+  background-color: #ccc !important;
+  transform: none;
 }
 
 /* Modal Styles */

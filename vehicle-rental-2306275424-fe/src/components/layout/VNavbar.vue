@@ -23,10 +23,12 @@ const handleLogout = async () => {
 const canSeeMenuItem = (roles?: string[]) => {
   if (!roles || roles.length === 0) return true
   const result = roles.some(role => authStore.hasRole(role))
-  console.log('VNavbar canSeeMenuItem:', {
+  console.log('🔍 VNavbar canSeeMenuItem:', {
     requiredRoles: roles,
     userRoles: authStore.userInfo?.roles,
-    result
+    actualRole: authStore.userInfo?.role,
+    result,
+    fullUserInfo: authStore.userInfo
   })
   return result
 }

@@ -1,7 +1,57 @@
 <script setup lang="ts">
+/**
+ * Bookings View - Role-Based Access Control
+ * 
+ * CARA KERJA FILTERING BERDASARKAN ROLE:
+ * ========================================
+ * 
+ * Frontend mengirim HTTP request ke backend endpoint: GET /api/bookings
+ * Request ini otomatis menyertakan Bearer Token JWT di Authorization header (lihat api.ts interceptor)
+ * 
+ * Backend akan:
+ * 1. Ekstrak JWT token dari Authorization header
+ * 2. Decode JWT token untuk mendapatkan userId dan role
+ * 3. Melakukan query filtering berdasarkan role:
+ * 
+ *    A. SUPERADMIN:
+ *       - Query: SELECT * FROM rental_bookings (tidak ada filter)
+ *       - Hasil: Melihat SEMUA booking dari semua vendor dan customer
+ * 
+ *    B. RENTAL_VENDOR:
+ *       - Query: SELECT * FROM rental_bookings rb 
+ *                JOIN vehicles v ON rb.vehicle_id = v.id 
+ *                WHERE v.rental_vendor_id = :vendorIdFromJWT
+ *       - Hasil: Hanya melihat booking yang menggunakan kendaraan miliknya
+ *       - Filter dilakukan via relasi: Booking → Vehicle → RentalVendor
+ * 
+ *    C. CUSTOMER:
+ *       - Query: SELECT * FROM rental_bookings 
+ *                WHERE customer_id = :customerIdFromJWT
+ *       - Hasil: Hanya melihat booking yang dia buat sendiri
+ * 
+ * Frontend TIDAK melakukan filtering manual, semua filtering dilakukan di backend
+ * untuk security dan data integrity.
+ * 
+ * KOLOM YANG DITAMPILKAN:
+ * - No (auto-generated)
+ * - ID (booking ID)
+ * - Vehicle ID
+ * - Pick Up Time (formatted)
+ * - Drop Off Time (formatted)
+ * - Pick Up Location
+ * - Status (Upcoming/Ongoing/Done/Cancelled)
+ * - Total Price (formatted as Rupiah)
+ * - Action (Detail button)
+ * 
+ * FITUR DATATABLES:
+ * - Sorting: Semua kolom dapat di-sort ascending/descending
+ * - Search: Search bar untuk filter berdasarkan keyword
+ * - Pagination: Default 10 entries per page
+ */
 import { ref, onMounted, nextTick, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBookingStore } from '@/stores/booking/booking.store'
+import { useAuthStore } from '@/stores/auth.store'
 import DataTable from 'datatables.net-vue3'
 import DataTablesCore from 'datatables.net-dt'
 import 'datatables.net-dt/css/dataTables.dataTables.min.css'
@@ -10,8 +60,53 @@ DataTable.use(DataTablesCore)
 
 const router = useRouter()
 const bookingStore = useBookingStore()
+const authStore = useAuthStore()
+
+// Role detection
+const isSuperadmin = computed(() => authStore.isSuperAdmin())
+const isRentalVendor = computed(() => authStore.isRentalVendor())
+const isCustomer = computed(() => authStore.isCustomer())
+const currentUserId = computed(() => authStore.userInfo?.id || '')
+
+// Role-based bookings filtering via Backend
+// Frontend mengirim request dengan Bearer token JWT ke endpoint /bookings
+// Backend akan otomatis memfilter data berdasarkan role di JWT:
+// 
+// 1. SUPERADMIN: Melihat SEMUA booking di sistem (all vehicles, all customers)
+// 2. RENTAL_VENDOR: Hanya melihat booking yang menggunakan kendaraan miliknya
+//    - Filter: WHERE vehicle.rentalVendorId = vendorIdFromJWT
+// 3. CUSTOMER: Hanya melihat booking yang dia buat sendiri
+//    - Filter: WHERE booking.customerId = customerIdFromJWT
+//
+// Frontend tidak perlu melakukan filtering manual karena backend sudah menangani
+// berdasarkan JWT token yang dikirim di Authorization header
 const bookings = computed(() => bookingStore.bookings)
+
 const loading = computed(() => bookingStore.loading)
+
+// Dynamic page title based on role
+const pageTitle = computed(() => {
+  if (isSuperadmin.value) return 'All Bookings (All Vendors & Customers)'
+  if (isRentalVendor.value) return 'My Bookings (My Vehicles)'
+  if (isCustomer.value) return 'My Bookings'
+  return 'All Bookings'
+})
+
+const pageSubtitle = computed(() => {
+  const count = bookings.value.length
+  const bookingText = count === 1 ? 'booking' : 'bookings'
+  
+  if (isSuperadmin.value) {
+    return `View and manage all rental bookings in the system (${count} ${bookingText})`
+  }
+  if (isRentalVendor.value) {
+    return `View and manage bookings for your vehicles (${count} ${bookingText})`
+  }
+  if (isCustomer.value) {
+    return `View and manage your rental bookings (${count} ${bookingText})`
+  }
+  return `View and manage all your rental bookings (${count} ${bookingText})`
+})
 
 const columns = [
   { 
@@ -93,7 +188,22 @@ const goToStatistics = () => {
 }
 
 onMounted(async () => {
+  console.log('BookingsView mounted - User Info:', {
+    role: authStore.userInfo?.role,
+    roles: authStore.userInfo?.roles,
+    userId: currentUserId.value,
+    isSuperadmin: isSuperadmin.value,
+    isRentalVendor: isRentalVendor.value,
+    isCustomer: isCustomer.value
+  })
+  
   await bookingStore.fetchAllBookings()
+  
+  console.log('Bookings fetched:', {
+    count: bookings.value.length,
+    bookings: bookings.value
+  })
+  
   nextTick(() => {
     document.addEventListener('click', (e) => {
       const target = e.target as HTMLElement
@@ -112,14 +222,14 @@ onMounted(async () => {
     <div :class="$style.hero">
       <div :class="$style.heroContent">
         <h1 :class="$style.heroTitle">Rental Bookings</h1>
-        <p :class="$style.heroSubtitle">View and manage all your rental bookings</p>
+        <p :class="$style.heroSubtitle">{{ pageSubtitle }}</p>
       </div>
     </div>
 
     <!-- Main Content -->
     <div :class="$style.mainContent">
       <div :class="$style.header">
-        <h2 :class="$style.pageTitle">All Bookings</h2>
+        <h2 :class="$style.pageTitle">{{ pageTitle }}</h2>
         <div :class="$style.buttonGroup">
           <button :class="$style.btnSecondary" @click="goToStatistics">
             📊 Statistics
@@ -130,10 +240,29 @@ onMounted(async () => {
         </div>
       </div>
 
+
       <!-- Loading State -->
       <div v-if="loading" :class="$style.loading">
         <div :class="$style.spinner"></div>
         <p>Loading bookings...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div v-else-if="bookings.length === 0" :class="$style.emptyState">
+        <div :class="$style.emptyIcon">📋</div>
+        <h3 :class="$style.emptyTitle">No Bookings Found</h3>
+        <p :class="$style.emptyText" v-if="isSuperadmin">
+          There are no rental bookings in the system yet.
+        </p>
+        <p :class="$style.emptyText" v-else-if="isRentalVendor">
+          No one has booked your vehicles yet. Make sure your vehicles are listed and available.
+        </p>
+        <p :class="$style.emptyText" v-else-if="isCustomer">
+          You haven't made any bookings yet. Start by creating your first rental booking!
+        </p>
+        <button v-if="isCustomer" :class="$style.btnPrimary" @click="goToCreateBooking">
+          + Create Your First Booking
+        </button>
       </div>
 
       <!-- DataTable -->
@@ -182,6 +311,41 @@ onMounted(async () => {
   margin: 0 auto;
 }
 
+.roleBadgeContainer {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.roleBadgeSuperadmin,
+.roleBadgeVendor,
+.roleBadgeCustomer {
+  display: inline-block;
+  padding: 0.5rem 1.5rem;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.5px;
+}
+
+.roleBadgeSuperadmin {
+  background-color: rgba(147, 51, 234, 0.2);
+  color: white;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.roleBadgeVendor {
+  background-color: rgba(59, 130, 246, 0.2);
+  color: white;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.roleBadgeCustomer {
+  background-color: rgba(34, 197, 94, 0.2);
+  color: white;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
 .heroTitle {
   font-size: 3rem;
   font-weight: 700;
@@ -219,6 +383,36 @@ onMounted(async () => {
 .buttonGroup {
   display: flex;
   gap: 1rem;
+}
+
+.infoBanner {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background-color: #EFF6FF;
+  border-left: 4px solid #3B82F6;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  align-items: flex-start;
+}
+
+.infoIcon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.infoContent {
+  flex: 1;
+}
+
+.infoContent p {
+  margin: 0;
+  color: #1E40AF;
+  line-height: 1.6;
+}
+
+.infoContent strong {
+  color: #1E3A8A;
 }
 
 .btnPrimary,
@@ -275,6 +469,37 @@ onMounted(async () => {
 @keyframes spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+.emptyIcon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.emptyTitle {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 0.5rem 0;
+}
+
+.emptyText {
+  color: #666;
+  margin: 0 0 1.5rem 0;
+  max-width: 500px;
 }
 
 .tableContainer {

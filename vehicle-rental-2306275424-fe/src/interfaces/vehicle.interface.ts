@@ -1,6 +1,6 @@
 export interface Vehicle {
   id: string;
-  rentalVendorId: number;
+  rentalVendorId: string;
   rentalVendorName: string;
   licensePlate: string;
   brand: string;
@@ -25,7 +25,7 @@ export interface Vehicle {
 }
 
 export interface VehicleRequest {
-  rentalVendorId: number;
+  rentalVendorId?: string;  // UUID - only sent by Superadmin, auto-filled by backend for Rental Vendor
   type: string;              
   brand: string;
   model: string;
@@ -46,7 +46,7 @@ export interface HomeStats {
 }
 
 export interface RentalVendor {
-  id: number;
+  id: string;  // UUID from backend
   name: string;
   email: string;
   phone: string;

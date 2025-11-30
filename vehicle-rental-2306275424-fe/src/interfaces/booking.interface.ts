@@ -15,6 +15,8 @@ export interface RentalBooking {
   createdAt: string
   updatedAt: string
   listOfAddOns?: RentalAddOn[]
+  customerId?: string  // For filtering customer bookings
+  rentalVendorId?: string  // For filtering vendor bookings (changed from number to string)
 }
 
 export interface RentalAddOn {

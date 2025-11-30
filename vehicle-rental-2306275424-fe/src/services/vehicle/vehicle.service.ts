@@ -60,6 +60,11 @@ export class VehicleService {
     const response = await api.get(`/vendors`);
     return response.data.data;
   }
+
+  async getMyVendorInfo(): Promise<RentalVendor> {
+    const response = await api.get(`/vendors/me`);
+    return response.data.data;
+  }
 }
 
 export const vehicleService = VehicleService.getInstance();

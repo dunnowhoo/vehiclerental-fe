@@ -5,15 +5,16 @@ import { useVehicleStore } from '@/stores/vehicle/vehicle.store'
 import { useAuthStore } from '@/stores/auth.store'
 import type { VehicleRequest, RentalVendor } from '@/interfaces/vehicle.interface'
 import { toast } from 'vue-sonner'
-import api from '@/services/api'
+import { VehicleService } from '@/services/vehicle/vehicle.service'
 
+const vehicleService = VehicleService.getInstance()
 
 const router = useRouter()
 const vehicleStore = useVehicleStore()
 const authStore = useAuthStore()
 
 const formData = ref<VehicleRequest>({
-  rentalVendorId: 0,
+  rentalVendorId: undefined,
   type: '',
   brand: '',
   model: '',
@@ -27,6 +28,7 @@ const formData = ref<VehicleRequest>({
 })
 
 const vendors = ref<RentalVendor[]>([])
+const currentVendor = ref<RentalVendor | null>(null)
 const loading = ref(false)
 const errors = ref<Record<string, string>>({})
 
@@ -34,10 +36,27 @@ const vehicleTypes = ['Sedan', 'SUV', 'MPV', 'Luxury']
 const transmissionTypes = ['Manual', 'Automatic']
 const fuelTypes = ['Bensin', 'Diesel', 'Listrik', 'Hybrid']
 
+// Check if user is Superadmin or Rental Vendor
+const isSuperadmin = computed(() => authStore.isSuperAdmin())
+const isRentalVendor = computed(() => authStore.isRentalVendor())
+
 const availableLocations = computed(() => {
-  if (!formData.value.rentalVendorId) return []
-  const vendor = vendors.value.find(v => v.id === formData.value.rentalVendorId)
-  return vendor?.listOfLocations || []
+  let locations: string[] = []
+  
+  if (isRentalVendor.value && currentVendor.value) {
+    // Rental Vendor: use their own vendor's locations
+    locations = currentVendor.value.listOfLocations || []
+    console.log('Available locations for Rental Vendor:', locations, `(${locations.length} locations)`)
+  } else if (isSuperadmin.value && formData.value.rentalVendorId) {
+    // Superadmin: use selected vendor's locations
+    const vendor = vendors.value.find(v => v.id === formData.value.rentalVendorId)
+    locations = vendor?.listOfLocations || []
+    console.log(`Available locations for selected vendor (${formData.value.rentalVendorId}):`, locations, `(${locations.length} locations)`)
+  } else {
+    console.log('No available locations - waiting for vendor selection')
+  }
+  
+  return locations
 })
 
 const fetchVendors = async () => {
@@ -47,29 +66,46 @@ const fetchVendors = async () => {
       authStore.restoreFromLocalStorage()
     }
     
-    console.log('Fetching vendors from /vendors')
-    const response = await api.get('/vendors')
-    console.log('Vendors response:', response.data)
-    
-    if (response.data.data) {
-      vendors.value = response.data.data
-    } else if (Array.isArray(response.data)) {
-      vendors.value = response.data
-    } else {
-      vendors.value = []
+    if (isSuperadmin.value) {
+      // Superadmin: fetch all vendors for dropdown
+      console.log('Fetching all vendors for Superadmin')
+      const response = await vehicleService.getAllVendors()
+      vendors.value = response
+      console.log('All vendors loaded:', vendors.value.length, 'vendors')
+      // Log each vendor's locations
+      vendors.value.forEach((vendor: any) => {
+        console.log(`Vendor ${vendor.username} (ID: ${vendor.id}):`, {
+          name: vendor.name,
+          phone: vendor.phone,
+          listOfLocations: vendor.listOfLocations,
+          locationCount: vendor.listOfLocations ? vendor.listOfLocations.length : 0
+        })
+      })
+    } else if (isRentalVendor.value) {
+      // Rental Vendor: fetch only their own vendor info
+      console.log('Fetching own vendor info for Rental Vendor')
+      const response = await vehicleService.getMyVendorInfo()
+      currentVendor.value = response
+      // Set vendorId in formData so location dropdown works (but won't be sent to backend)
+      formData.value.rentalVendorId = response.id
+      console.log('Current vendor loaded:', {
+        username: currentVendor.value.username,
+        id: currentVendor.value.id,
+        listOfLocations: currentVendor.value.listOfLocations,
+        locationCount: currentVendor.value.listOfLocations ? currentVendor.value.listOfLocations.length : 0
+      })
     }
-    
-    console.log('Vendors loaded:', vendors.value)
   } catch (error) {
-    console.error('Error fetching vendors:', error)
-    toast.error('Failed to load vendors')
+    console.error('Error fetching vendor data:', error)
+    toast.error('Failed to load vendor information')
   }
 }
 
 const validateForm = (): boolean => {
   errors.value = {}
   
-  if (!formData.value.rentalVendorId) {
+  // Only validate rentalVendorId for Superadmin
+  if (isSuperadmin.value && !formData.value.rentalVendorId) {
     errors.value.rentalVendorId = 'Please select a rental vendor'
   }
   
@@ -129,7 +165,18 @@ const handleSubmit = async () => {
   
   loading.value = true
   try {
-    await vehicleStore.createVehicle(formData.value)
+    // Prepare payload based on role
+    const payload = { ...formData.value }
+    
+    // Rental Vendor: remove rentalVendorId from payload (backend will auto-fill from JWT)
+    if (isRentalVendor.value) {
+      delete payload.rentalVendorId
+      console.log('Rental Vendor: Submitting without rentalVendorId (backend will auto-fill)')
+    } else if (isSuperadmin.value) {
+      console.log('Superadmin: Submitting with rentalVendorId:', payload.rentalVendorId)
+    }
+    
+    await vehicleStore.createVehicle(payload)
     toast.success('Vehicle created successfully!')
     router.push({ name: 'vehicles' })
   } catch (error: any) {
@@ -175,21 +222,32 @@ onMounted(() => {
 							<div :class="$style.inputs">
 								<!-- Column 1 -->
 								<div :class="$style.column">
-									<!-- Rental Vendor -->
+									<!-- Rental Vendor - Conditional rendering based on role -->
 									<div :class="$style.inputWrapper">
 										<label :class="$style.label">Rental Vendor *</label>
-										<div :class="$style.input">
-											<select 
-												v-model.number="formData.rentalVendorId"
-												@change="handleVendorChange"
-												:class="$style.select"
-											>
-												<option value="0" disabled>Select a vendor</option>
-												<option v-for="vendor in vendors" :key="vendor.id" :value="vendor.id">
-													{{ vendor.name }}
-												</option>
-											</select>
+										
+								<!-- Superadmin: Dropdown to select vendor -->
+								<div v-if="isSuperadmin" :class="$style.input">
+									<select 
+										v-model="formData.rentalVendorId"
+										@change="handleVendorChange"
+										:class="$style.select"
+									>
+										<option value="" disabled>Select a vendor</option>
+										<option v-for="vendor in vendors" :key="vendor.id" :value="vendor.id">
+											{{ vendor.name }}
+										</option>
+									</select>
+								</div>										<!-- Rental Vendor: Readonly display of their vendor name -->
+										<div v-else-if="isRentalVendor && currentVendor" :class="$style.input2">
+											<input 
+												:value="currentVendor.name"
+												type="text"
+												readonly
+												:class="[$style.textInput, $style.readonlyInput]"
+											/>
 										</div>
+										
 										<span v-if="errors.rentalVendorId" :class="$style.error">{{ errors.rentalVendorId }}</span>
 									</div>
 
@@ -256,10 +314,10 @@ onMounted(() => {
 											<select 
 												v-model="formData.location" 
 												:class="$style.select"
-												:disabled="!formData.rentalVendorId"
+												:disabled="availableLocations.length === 0"
 											>
 												<option value="" disabled>
-													{{ formData.rentalVendorId ? 'Select location' : 'Select vendor first' }}
+													{{ availableLocations.length > 0 ? 'Select location' : (isSuperadmin ? 'Select vendor first' : 'Loading locations...') }}
 												</option>
 												<option v-for="location in availableLocations" :key="location" :value="location">
 													{{ location }}
@@ -601,6 +659,11 @@ onMounted(() => {
 	}
 	.textInput::placeholder {
 		color: #9CA3AF;
+	}
+	.readonlyInput {
+		background-color: #e5e7eb;
+		cursor: not-allowed;
+		color: #6b7280;
 	}
 	.error {
 		font-size: 12px;

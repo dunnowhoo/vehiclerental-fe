@@ -11,6 +11,8 @@ export interface RegisterRequest {
   email: string;
   gender?: boolean;
   role: string;
+  phone?: string; // For Customer and RentalVendor
+  listOfLocations?: string[]; // For RentalVendor only
 }
 
 export interface UserInfo {

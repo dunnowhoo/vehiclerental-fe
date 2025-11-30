@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { LoginRequest, LoginResponse, RegisterRequest, RegisterResponse, LogoutResponse } from '@/interfaces/auth.interface';
 
 // Auth service menggunakan external auth microservice (tidak pakai api instance karena baseURL berbeda)
-const AUTH_SERVICE_URL = import.meta.env.VITE_AUTH_SERVICE_URL || 'http://localhost:8081';
+const AUTH_SERVICE_URL = import.meta.env.VITE_AUTH_SERVICE_URL;
 
 export const login = async (credentials: LoginRequest): Promise<LoginResponse> => {
   console.log('Auth Service - Calling login API:', { credentials: { username: credentials.username, email: credentials.email } });

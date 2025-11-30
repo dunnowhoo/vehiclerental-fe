@@ -22,7 +22,7 @@ export const useLoyaltyStore = defineStore('loyalty', () => {
       error.value = errorMsg;
       coupons.value = [];
       console.error('Error fetching coupons:', err);
-      
+
       // Don't re-throw, let component handle via error state
       if (err.response?.status === 401) {
         error.value = 'Please login to view coupons';
@@ -44,7 +44,7 @@ export const useLoyaltyStore = defineStore('loyalty', () => {
       error.value = errorMsg;
       purchasedCoupons.value = [];
       console.error('Error fetching purchased coupons:', err);
-      
+
       if (err.response?.status === 401) {
         error.value = 'Please login to view your purchased coupons';
       }
@@ -59,13 +59,14 @@ export const useLoyaltyStore = defineStore('loyalty', () => {
     try {
       const result = await loyaltyService.getCustomerLoyaltyPoints();
       loyaltyPoints.value = result;
-      console.log('Loyalty points fetched:', loyaltyPoints.value);
+      console.log('Loyalty points fetched and set:', loyaltyPoints.value);
+      console.log('Points value:', loyaltyPoints.value?.points);
     } catch (err: any) {
       const errorMsg = err.response?.data?.message || 'Failed to fetch loyalty points';
       error.value = errorMsg;
       loyaltyPoints.value = null;
       console.error('Error fetching loyalty points:', err);
-      
+
       if (err.response?.status === 401) {
         error.value = 'Please login to view your loyalty points';
       }

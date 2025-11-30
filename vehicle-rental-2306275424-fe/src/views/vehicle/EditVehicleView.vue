@@ -5,8 +5,9 @@ import { useVehicleStore } from '@/stores/vehicle/vehicle.store'
 import { useAuthStore } from '@/stores/auth.store'
 import type { Vehicle, RentalVendor } from '@/interfaces/vehicle.interface'
 import { toast } from 'vue-sonner'
-import api from '@/services/api'
+import { VehicleService } from '@/services/vehicle/vehicle.service'
 
+const vehicleService = VehicleService.getInstance()
 
 const router = useRouter()
 const route = useRoute()
@@ -17,7 +18,7 @@ const vehicleId = route.params.id as string
 
 const formData = ref({
   id: '',
-  rentalVendorId: 0,
+  rentalVendorId: undefined,
   type: '',
   brand: '',
   model: '',
@@ -32,6 +33,7 @@ const formData = ref({
 })
 
 const vendors = ref<RentalVendor[]>([])
+const currentVendor = ref<RentalVendor | null>(null)
 const loading = ref(false)
 const initialLoading = ref(true)
 const errors = ref<Record<string, string>>({})
@@ -42,10 +44,20 @@ const transmissionTypes = ['Manual', 'Automatic']
 const fuelTypes = ['Bensin', 'Diesel', 'Listrik', 'Hybrid']
 const statusOptions = ['Available', 'Unavailable']
 
+// Check if user is Superadmin or Rental Vendor
+const isSuperadmin = computed(() => authStore.isSuperAdmin())
+const isRentalVendor = computed(() => authStore.isRentalVendor())
+
 const availableLocations = computed(() => {
-  if (!formData.value.rentalVendorId) return []
-  const vendor = vendors.value.find(v => v.id === formData.value.rentalVendorId)
-  return vendor?.listOfLocations || []
+  if (isRentalVendor.value && currentVendor.value) {
+    // Rental Vendor: use their own vendor's locations
+    return currentVendor.value.listOfLocations || []
+  } else if (isSuperadmin.value && formData.value.rentalVendorId) {
+    // Superadmin: use selected vendor's locations
+    const vendor = vendors.value.find(v => v.id === formData.value.rentalVendorId)
+    return vendor?.listOfLocations || []
+  }
+  return []
 })
 
 const fetchVehicleData = async () => {
@@ -91,25 +103,30 @@ const fetchVendors = async () => {
       authStore.restoreFromLocalStorage()
     }
     
-    const response = await api.get('/vendors')
-    
-    if (response.data.data) {
-      vendors.value = response.data.data
-    } else if (Array.isArray(response.data)) {
-      vendors.value = response.data
-    } else {
-      vendors.value = []
+    if (isSuperadmin.value) {
+      // Superadmin: fetch all vendors for dropdown
+      console.log('Fetching all vendors for Superadmin')
+      const response = await vehicleService.getAllVendors()
+      vendors.value = response
+      console.log('All vendors loaded:', vendors.value)
+    } else if (isRentalVendor.value) {
+      // Rental Vendor: fetch only their own vendor info
+      console.log('Fetching own vendor info for Rental Vendor')
+      const response = await vehicleService.getMyVendorInfo()
+      currentVendor.value = response
+      console.log('Current vendor loaded:', currentVendor.value)
     }
   } catch (error) {
-    console.error('Error fetching vendors:', error)
-    toast.error('Failed to load vendors')
+    console.error('Error fetching vendor data:', error)
+    toast.error('Failed to load vendor information')
   }
 }
 
 const validateForm = (): boolean => {
   errors.value = {}
   
-  if (!formData.value.rentalVendorId) {
+  // Only validate rentalVendorId for Superadmin
+  if (isSuperadmin.value && !formData.value.rentalVendorId) {
     errors.value.rentalVendorId = 'Please select a rental vendor'
   }
   
@@ -174,15 +191,35 @@ const handleSubmit = async () => {
   }
   
   loading.value = true
-  try {
-    await vehicleStore.updateVehicle(formData.value)
-    toast.success('Vehicle updated successfully!')
-    router.push({ name: 'detail-vehicle', params: { id: vehicleId } })
-  } catch (error: any) {
-    console.error('Error updating vehicle:', error)
-  } finally {
-    loading.value = false
-  }
+	try {
+		// Prepare payload based on role
+		const payload = { ...formData.value }
+    
+		// Rental Vendor: remove rentalVendorId from payload (backend will keep existing value)
+		if (isRentalVendor.value) {
+			delete payload.rentalVendorId
+			console.log('Rental Vendor: Updating without rentalVendorId (backend will keep existing)')
+		} else if (isSuperadmin.value) {
+			console.log('Superadmin: Updating with rentalVendorId:', payload.rentalVendorId)
+		}
+    
+		await vehicleStore.updateVehicle(payload)
+		toast.success('Vehicle updated successfully!')
+		router.push({ name: 'detail-vehicle', params: { id: vehicleId } })
+	} catch (error: any) {
+		let errorMsg = 'Error updating vehicle.';
+		if (error?.response?.data?.message) {
+			errorMsg = error.response.data.message;
+		} else if (error?.response?.data) {
+			errorMsg = JSON.stringify(error.response.data);
+		} else if (error?.message) {
+			errorMsg = error.message;
+		}
+		toast.error(errorMsg);
+		console.error('Error updating vehicle:', errorMsg, error);
+	} finally {
+		loading.value = false;
+	}
 }
 
 const handleCancel = () => {
@@ -241,21 +278,32 @@ onMounted(async () => {
 										<span v-if="errors.status" :class="$style.error">{{ errors.status }}</span>
 									</div>
 
-									<!-- Rental Vendor -->
+									<!-- Rental Vendor - Conditional rendering based on role -->
 									<div :class="$style.inputWrapper">
 										<label :class="$style.label">Rental Vendor *</label>
-										<div :class="$style.input">
-											<select 
-												v-model.number="formData.rentalVendorId"
-												@change="handleVendorChange"
-												:class="$style.select"
-											>
-												<option value="0" disabled>Select a vendor</option>
-												<option v-for="vendor in vendors" :key="vendor.id" :value="vendor.id">
-													{{ vendor.name }}
-												</option>
-											</select>
+										
+								<!-- Superadmin: Dropdown to select vendor -->
+								<div v-if="isSuperadmin" :class="$style.input">
+									<select 
+										v-model="formData.rentalVendorId"
+										@change="handleVendorChange"
+										:class="$style.select"
+									>
+										<option value="" disabled>Select a vendor</option>
+										<option v-for="vendor in vendors" :key="vendor.id" :value="vendor.id">
+											{{ vendor.name }}
+										</option>
+									</select>
+								</div>										<!-- Rental Vendor: Readonly display of their vendor name -->
+										<div v-else-if="isRentalVendor && originalVehicle" :class="$style.input2">
+											<input 
+												:value="originalVehicle.rentalVendorName || 'Loading...'"
+												type="text"
+												readonly
+												:class="[$style.textInput, $style.readonlyInput]"
+											/>
 										</div>
+										
 										<span v-if="errors.rentalVendorId" :class="$style.error">{{ errors.rentalVendorId }}</span>
 									</div>
 
@@ -325,10 +373,10 @@ onMounted(async () => {
 											<select 
 												v-model="formData.location" 
 												:class="$style.select"
-												:disabled="!formData.rentalVendorId"
+												:disabled="availableLocations.length === 0"
 											>
 												<option value="" disabled>
-													{{ formData.rentalVendorId ? 'Select location' : 'Select vendor first' }}
+													{{ availableLocations.length > 0 ? 'Select location' : (isSuperadmin ? 'Select vendor first' : 'Loading locations...') }}
 												</option>
 												<option v-for="location in availableLocations" :key="location" :value="location">
 													{{ location }}

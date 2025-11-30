@@ -1,7 +1,39 @@
 <script setup lang="ts">
+/**
+ * Vehicle View - Role-Based Access Control
+ * 
+ * CARA KERJA FILTERING BERDASARKAN ROLE:
+ * ========================================
+ * 
+ * Frontend mengirim HTTP request ke backend endpoint: GET /api/vehicles
+ * Request ini otomatis menyertakan Bearer Token JWT di Authorization header (lihat api.ts interceptor)
+ * 
+ * Backend akan:
+ * 1. Ekstrak JWT token dari Authorization header
+ * 2. Decode JWT token untuk mendapatkan userId dan role
+ * 3. Melakukan query filtering berdasarkan role:
+ * 
+ *    A. SUPERADMIN:
+ *       - Query: SELECT * FROM vehicles (tidak ada filter)
+ *       - Hasil: Melihat SEMUA vehicle dari semua vendor
+ * 
+ *    B. RENTAL_VENDOR:
+ *       - Query: SELECT * FROM vehicles WHERE rental_vendor_id = :vendorIdFromJWT
+ *       - Hasil: Hanya melihat vehicle yang dimilikinya
+ *       - Filter dilakukan via kolom rental_vendor_id
+ * 
+ * Frontend TIDAK melakukan filtering manual, semua filtering dilakukan di backend
+ * untuk security dan data integrity.
+ * 
+ * FITUR YANG TERSEDIA:
+ * - Filter by Type (Sedan, SUV, Luxury, MPV)
+ * - Search by keyword (brand, model, license plate)
+ * - Sort by: ID, Capacity, Price (ascending/descending)
+ */
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useVehicleStore } from '@/stores/vehicle/vehicle.store'
+import { useAuthStore } from '@/stores/auth.store'
 
 import sedanIcon from '@/assets/sedan-icon.svg'
 import luxuryIcon from '@/assets/luxury-icon.svg'
@@ -15,11 +47,45 @@ import mpvImg from '@/assets/mpv.png'
 
 const router = useRouter()
 const vehicleStore = useVehicleStore()
+const authStore = useAuthStore()
 
 const searchKeyword = ref('')
 const selectedType = ref<string | null>(null)
+const sortField = ref<'id' | 'capacity' | 'price' | null>(null)
+const sortDirection = ref<'asc' | 'desc'>('asc')
 
-const vehicles = computed(() => vehicleStore.vehicles)
+// Role detection
+const isSuperadmin = computed(() => authStore.isSuperAdmin())
+const isRentalVendor = computed(() => authStore.isRentalVendor())
+const currentUserId = computed(() => authStore.userInfo?.id || '')
+
+// Backend returns filtered vehicles based on JWT role
+// Frontend just displays the data with additional client-side sorting
+const baseVehicles = computed(() => vehicleStore.vehicles)
+
+const vehicles = computed(() => {
+  let result = [...baseVehicles.value]
+  
+  // Apply sorting if sortField is selected
+  if (sortField.value) {
+    result.sort((a, b) => {
+      let compareValue = 0
+      
+      if (sortField.value === 'id') {
+        compareValue = a.id.localeCompare(b.id)
+      } else if (sortField.value === 'capacity') {
+        compareValue = a.capacity - b.capacity
+      } else if (sortField.value === 'price') {
+        compareValue = a.price - b.price
+      }
+      
+      return sortDirection.value === 'asc' ? compareValue : -compareValue
+    })
+  }
+  
+  return result
+})
+
 const loading = computed(() => vehicleStore.loading)
 
 const vehicleTypes = [
@@ -29,6 +95,15 @@ const vehicleTypes = [
   { name: 'SUV', value: 'SUV', icon: suvIcon },
   { name: 'MPV', value: 'MPV', icon: mpvIcon },
 ]
+
+// Dynamic page title based on role
+const pageTitle = computed(() => {
+  if (isSuperadmin.value) return 'All Vehicles (All Vendors)'
+  if (isRentalVendor.value) return 'My Vehicles'
+  return 'All Vehicles'
+})
+
+const vehicleCount = computed(() => vehicles.value.length)
 
 const fetchVehicles = async () => {
   await vehicleStore.fetchVehicles(
@@ -44,6 +119,22 @@ const handleSearch = () => {
 const handleTypeFilter = (type: string | null) => {
   selectedType.value = type
   fetchVehicles()
+}
+
+const handleSort = (field: 'id' | 'capacity' | 'price') => {
+  if (sortField.value === field) {
+    // Toggle direction if same field
+    sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    // New field, default to ascending
+    sortField.value = field
+    sortDirection.value = 'asc'
+  }
+}
+
+const getSortIcon = (field: 'id' | 'capacity' | 'price') => {
+  if (sortField.value !== field) return '⇅'
+  return sortDirection.value === 'asc' ? '↑' : '↓'
 }
 
 const getVehicleImage = (type: string) => {
@@ -72,15 +163,30 @@ const goToStatistics = () => {
   router.push({ name: 'booking-statistics' })
 }
 
-onMounted(() => {
-  fetchVehicles()
+onMounted(async () => {
+  console.log('VehicleView mounted - User Info:', {
+    role: authStore.userInfo?.role,
+    roles: authStore.userInfo?.roles,
+    userId: currentUserId.value,
+    isSuperadmin: isSuperadmin.value,
+    isRentalVendor: isRentalVendor.value
+  })
+  
+  await fetchVehicles()
+  
+  console.log('Vehicles fetched:', {
+    count: vehicles.value.length,
+    vehicles: vehicles.value
+  })
 })
 </script>
 
 <template>
   	<div :class="$style.vehicles">
     		<div :class="$style.textTabscards">
-      			<b :class="$style.selectAVehicle">Select a vehicle group</b>
+
+      			<b :class="$style.selectAVehicle">{{ pageTitle }}</b>
+
       			<div :class="$style.buttonGroup">
         				<div :class="$style.button" @click="goToCreate">
           					<div :class="$style.addANew">Add A New Vehicle</div>
@@ -104,7 +210,47 @@ onMounted(() => {
 								placeholder="Search by brand, model, or license plate..."
 								:class="$style.searchInput"
 							/>
+							<button v-if="searchKeyword" @click="searchKeyword = ''; handleSearch()" :class="$style.clearButton">✕</button>
 						</div>
+					</div>
+
+					<!-- Sorting Controls -->
+					<div :class="$style.sortingContainer">
+						<div :class="$style.sortLabel">Sort by:</div>
+						<button 
+							@click="handleSort('id')"
+							:class="[
+								$style.sortButton,
+								sortField === 'id' ? $style.sortButtonActive : ''
+							]"
+						>
+							ID {{ getSortIcon('id') }}
+						</button>
+						<button 
+							@click="handleSort('capacity')"
+							:class="[
+								$style.sortButton,
+								sortField === 'capacity' ? $style.sortButtonActive : ''
+							]"
+						>
+							Capacity {{ getSortIcon('capacity') }}
+						</button>
+						<button 
+							@click="handleSort('price')"
+							:class="[
+								$style.sortButton,
+								sortField === 'price' ? $style.sortButtonActive : ''
+							]"
+						>
+							Price {{ getSortIcon('price') }}
+						</button>
+						<button 
+							v-if="sortField"
+							@click="sortField = null"
+							:class="$style.clearSortButton"
+						>
+							Clear Sort
+						</button>
 					</div>
 
       			<div :class="$style.tabs">
@@ -139,12 +285,22 @@ onMounted(() => {
             						<div :class="$style.textIcons">
               							<div :class="$style.vehiclesText">
                 								<div :class="$style.text2">
-														<div :class="$style.vehicleNumber">{{ index + 1 }}</div>
-                  									<div :class="$style.vehicleId">{{ vehicle.id }}</div>
+														<div :class="$style.vehicleNumber">#{{ index + 1 }}</div>
+                  									<div :class="$style.vehicleId">
+															<span :class="$style.labelSmall">ID:</span> {{ vehicle.id }}
+														</div>
                   									<div :class="$style.brandModel">
 																<span :class="$style.brandBold">{{ vehicle.brand }}</span> {{ vehicle.model }}
 															</div>
-                  									<div :class="$style.sedan">{{ vehicle.type }}</div>
+                  									<div :class="$style.typeStatus">
+															<span :class="$style.typeBadge">{{ vehicle.type }}</span>
+															<span :class="[
+																$style.statusBadge,
+																vehicle.status === 'Available' ? $style.statusAvailable : 
+																vehicle.status === 'Booked' ? $style.statusBooked :
+																vehicle.status === 'Under Maintenance' ? $style.statusMaintenance : ''
+															]">{{ vehicle.status }}</span>
+														</div>
                 								</div>
                 								<div :class="$style.text3">
                   									<div :class="$style.priceAmount">Rp{{ formatPrice(vehicle.price) }}</div>
@@ -157,13 +313,6 @@ onMounted(() => {
 														<path d="M17 21V19C17 17.9391 16.5786 16.9217 15.8284 16.1716C15.0783 15.4214 14.0609 15 13 15H5C3.93913 15 2.92172 15.4214 2.17157 16.1716C1.42143 16.9217 1 17.9391 1 19V21M23 21V19C22.9993 18.1137 22.7044 17.2528 22.1614 16.5523C21.6184 15.8519 20.8581 15.3516 20 15.13M16 3.13C16.8604 3.35031 17.623 3.85071 18.1676 4.55232C18.7122 5.25392 19.0078 6.11683 19.0078 7.005C19.0078 7.89318 18.7122 8.75608 18.1676 9.45769C17.623 10.1593 16.8604 10.6597 16 10.88M13 7C13 9.20914 11.2091 11 9 11C6.79086 11 5 9.20914 5 7C5 4.79086 6.79086 3 9 3C11.2091 3 13 4.79086 13 7Z" stroke="rgba(0, 0, 0, 0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 													</svg>
                   									<div :class="$style.automat">{{ vehicle.capacity }} persons</div>
-                								</div>
-                								<div :class="$style.iconText4">
-													<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-														<path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="rgba(0, 0, 0, 0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-														<path d="M12 6V12L16 14" stroke="rgba(0, 0, 0, 0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-													</svg>
-                  									<div :class="$style.automat">{{ vehicle.status }}</div>
                 								</div>
                 								<div :class="$style.iconText4">
 													<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -214,6 +363,32 @@ onMounted(() => {
     		padding: 60px 72px;
     		gap: 40px;
   	}
+	.roleBadgeContainer {
+		display: flex;
+		justify-content: center;
+		margin-bottom: -20px;
+	}
+	.roleBadgeSuperadmin,
+	.roleBadgeVendor {
+		display: inline-block;
+		padding: 0.5rem 1.5rem;
+		border-radius: 20px;
+		font-weight: 600;
+		font-size: 0.875rem;
+		letter-spacing: 0.5px;
+		background-color: rgba(255, 255, 255, 0.2);
+		border: 2px solid rgba(0, 0, 0, 0.1);
+	}
+	.roleBadgeSuperadmin {
+		background: linear-gradient(135deg, #9333EA 0%, #A855F7 100%);
+		color: white;
+		border-color: #7C3AED;
+	}
+	.roleBadgeVendor {
+		background: linear-gradient(135deg, #1ba0e2 0%, #3b9fd8 100%);
+		color: white;
+		border-color: #0D7FCC;
+	}
   	.selectAVehicle {
     		position: relative;
     		font-size: 50px;
@@ -225,6 +400,32 @@ onMounted(() => {
 			line-clamp: 2;
     		-webkit-box-orient: vertical;
   	}
+	.infoBanner {
+		display: flex;
+		gap: 1rem;
+		padding: 1rem 1.5rem;
+		background-color: #EFF6FF;
+		border-left: 4px solid #1ba0e2;
+		border-radius: 8px;
+		align-items: flex-start;
+		max-width: 1296px;
+		width: 100%;
+	}
+	.infoIcon {
+		font-size: 1.5rem;
+		flex-shrink: 0;
+	}
+	.infoContent {
+		flex: 1;
+	}
+	.infoContent p {
+		margin: 0;
+		color: #1E40AF;
+		line-height: 1.6;
+	}
+	.infoContent strong {
+		color: #1E3A8A;
+	}
   	.buttonGroup {
     		display: flex;
     		align-items: center;
@@ -289,6 +490,74 @@ onMounted(() => {
 	}
 	.searchInput::placeholder {
 		color: #9CA3AF;
+	}
+	.clearButton {
+		padding: 0.25rem 0.5rem;
+		background-color: rgba(0, 0, 0, 0.1);
+		border: none;
+		border-radius: 50%;
+		cursor: pointer;
+		font-size: 14px;
+		color: rgba(0, 0, 0, 0.6);
+		transition: all 0.2s;
+		width: 24px;
+		height: 24px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.clearButton:hover {
+		background-color: rgba(0, 0, 0, 0.2);
+		color: #000;
+	}
+	.sortingContainer {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		flex-wrap: wrap;
+		justify-content: center;
+	}
+	.sortLabel {
+		font-weight: 600;
+		color: rgba(0, 0, 0, 0.7);
+		font-size: 14px;
+	}
+	.sortButton {
+		padding: 0.5rem 1rem;
+		border-radius: 8px;
+		background-color: #f9f9f9;
+		border: 2px solid transparent;
+		cursor: pointer;
+		font-weight: 500;
+		font-size: 14px;
+		transition: all 0.2s;
+		color: rgba(0, 0, 0, 0.7);
+	}
+	.sortButton:hover {
+		background-color: #ececec;
+		border-color: #1ba0e2;
+	}
+	.sortButtonActive {
+		background-color: #1ba0e2;
+		color: white;
+		border-color: #0D7FCC;
+	}
+	.sortButtonActive:hover {
+		background-color: #0D7FCC;
+	}
+	.clearSortButton {
+		padding: 0.5rem 1rem;
+		border-radius: 8px;
+		background-color: #FEE2E2;
+		border: 2px solid #EF4444;
+		cursor: pointer;
+		font-weight: 500;
+		font-size: 14px;
+		transition: all 0.2s;
+		color: #991B1B;
+	}
+	.clearSortButton:hover {
+		background-color: #FECACA;
 	}
   	.tabs {
     		display: flex;
@@ -432,12 +701,17 @@ onMounted(() => {
 	}
 	.vehicleId {
 		position: relative;
-		font-size: 14px;
+		font-size: 12px;
 		font-weight: 500;
-		color: #1ba0e2;
+		color: rgba(0, 0, 0, 0.6);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		max-width: 250px;
+	}
+	.labelSmall {
+		font-weight: 600;
+		color: #1ba0e2;
 	}
 	.brandModel {
 		position: relative;
@@ -449,6 +723,41 @@ onMounted(() => {
 	}
 	.brandBold {
 		font-weight: 600;
+	}
+	.typeStatus {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+	.typeBadge {
+		padding: 0.25rem 0.75rem;
+		border-radius: 12px;
+		background-color: #f0f0f0;
+		color: rgba(0, 0, 0, 0.7);
+		font-weight: 600;
+		font-size: 0.75rem;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+	}
+	.statusBadge {
+		padding: 0.25rem 0.75rem;
+		border-radius: 12px;
+		font-weight: 600;
+		font-size: 0.75rem;
+		text-transform: capitalize;
+	}
+	.statusAvailable {
+		background-color: #D1FAE5;
+		color: #065F46;
+	}
+	.statusBooked {
+		background-color: #FEF3C7;
+		color: #92400E;
+	}
+	.statusMaintenance {
+		background-color: #FEE2E2;
+		color: #991B1B;
 	}
   	.toyotaCorolla {
     		position: relative;

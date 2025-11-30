@@ -5,7 +5,7 @@ import { login as loginApi, logout as logoutApi } from '@/services/auth.service'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(localStorage.getItem('token'));
-  
+
   // Safe parse userInfo from localStorage
   const getUserInfoFromStorage = (): UserInfo | null => {
     try {
@@ -20,46 +20,49 @@ export const useAuthStore = defineStore('auth', () => {
       return null;
     }
   };
-  
+
   const userInfo = ref<UserInfo | null>(getUserInfoFromStorage());
-  
+
   // Debug: Log loaded user info
   console.log('Auth Store Initialized:', {
     hasToken: !!token.value,
     userInfo: userInfo.value,
     roles: userInfo.value?.roles
   });
-  
+
   // Make isAuthenticated reactive using computed
   const isAuthenticated = computed(() => !!token.value && !!userInfo.value);
 
   const login = async (credentials: LoginRequest): Promise<void> => {
     try {
       const response = await loginApi(credentials);
-      
+
       // Extract data from BaseResponse wrapper
       const loginData = response.data;
-      
+
       console.log('Login API Response:', { loginData });
-      
+
       // Ensure id is a string (handle if it comes as UUID object)
       const idStr = typeof loginData.id === 'string' ? loginData.id : String(loginData.id);
-      
-      // Normalize role to uppercase to match backend expectations
-      // Handle case where role might be missing or in different format
+
+      // Normalize role to uppercase (but keep underscores to match backend)
+      // Backend sends: "RENTAL_VENDOR", "TOUR_PACKAGE_VENDOR", etc.
       let normalizedRole = 'CUSTOMER'; // default role
       if (loginData.role) {
-        normalizedRole = String(loginData.role).toUpperCase();
+        const roleStr = String(loginData.role);
+        // Just convert to uppercase, keep underscores
+        normalizedRole = roleStr.toUpperCase();
       } else if (loginData.roles && Array.isArray(loginData.roles) && loginData.roles.length > 0) {
-        normalizedRole = String(loginData.roles[0]).toUpperCase();
+        const roleStr = String(loginData.roles[0]);
+        normalizedRole = roleStr.toUpperCase();
       }
-      
-      console.log('Role normalization:', { 
-        originalRole: loginData.role, 
+
+      console.log('🔄 Role normalization:', {
+        originalRole: loginData.role,
         originalRoles: loginData.roles,
-        normalizedRole 
+        normalizedRole
       });
-      
+
       // Convert auth service response to userInfo format
       const convertedUserInfo: UserInfo = {
         id: idStr,
@@ -70,9 +73,9 @@ export const useAuthStore = defineStore('auth', () => {
         role: normalizedRole,
         roles: [normalizedRole] // Convert single role to array
       };
-      
+
       console.log('Converted UserInfo:', convertedUserInfo);
-      
+
       // Update reactive refs FIRST
       token.value = loginData.token;
       userInfo.value = convertedUserInfo;
@@ -80,13 +83,13 @@ export const useAuthStore = defineStore('auth', () => {
       // Then persist to localStorage
       localStorage.setItem('token', loginData.token);
       localStorage.setItem('userInfo', JSON.stringify(convertedUserInfo));
-      
-      console.log('Login successful:', { 
-        username: convertedUserInfo.username, 
+
+      console.log('Login successful:', {
+        username: convertedUserInfo.username,
         roles: convertedUserInfo.roles,
         isAuthenticatedAfterLogin: isAuthenticated.value
       });
-      
+
       // Verify localStorage was written
       console.log('Verify localStorage:', {
         token: localStorage.getItem('token')?.substring(0, 20) + '...',
@@ -109,11 +112,11 @@ export const useAuthStore = defineStore('auth', () => {
         // Ignore logout API errors, we'll clear local state anyway
       }
     }
-    
+
     // Always clear state and localStorage
     token.value = null;
     userInfo.value = null;
-    
+
     localStorage.removeItem('token');
     localStorage.removeItem('userInfo');
   };
@@ -148,14 +151,14 @@ export const useAuthStore = defineStore('auth', () => {
   const restoreFromLocalStorage = (): boolean => {
     const storedToken = localStorage.getItem('token');
     const storedUserInfo = getUserInfoFromStorage();
-    
+
     console.log('restoreFromLocalStorage called:', {
       hasStoredToken: !!storedToken,
       tokenPreview: storedToken?.substring(0, 20) + '...',
       hasStoredUserInfo: !!storedUserInfo,
       storedUserInfo
     });
-    
+
     if (storedToken && storedUserInfo) {
       console.log('Restoring auth state from localStorage');
       token.value = storedToken;
@@ -167,7 +170,7 @@ export const useAuthStore = defineStore('auth', () => {
       });
       return true;
     }
-    
+
     console.warn('Failed to restore: missing token or userInfo');
     return false;
   };
