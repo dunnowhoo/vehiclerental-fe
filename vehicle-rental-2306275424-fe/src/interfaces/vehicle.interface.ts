@@ -6,11 +6,11 @@ export interface Vehicle {
   brand: string;
   model: string;
   type: string;
-  productionYear: number;  
+  productionYear: number;
   capacity: number;
   transmission: string;
   fuelType: string;
-  price: number;  
+  price: number;
   location: string;
   status: string;
   rentalVendor: {
@@ -26,17 +26,17 @@ export interface Vehicle {
 
 export interface VehicleRequest {
   rentalVendorId?: string;  // UUID - only sent by Superadmin, auto-filled by backend for Rental Vendor
-  type: string;              
+  type: string;
   brand: string;
   model: string;
   productionYear: number;
   location: string;
   licensePlate: string;
   capacity: number;
-  transmission: string;      
-  fuelType: string;          
+  transmission: string;
+  fuelType: string;
   price: number;
-  status?: string;           
+  status?: string;
 }
 
 export interface HomeStats {
@@ -50,5 +50,6 @@ export interface RentalVendor {
   name: string;
   email: string;
   phone: string;
+  username?: string;
   listOfLocations: string[];
 }

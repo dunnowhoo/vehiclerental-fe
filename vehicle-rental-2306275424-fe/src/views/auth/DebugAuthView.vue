@@ -34,8 +34,8 @@
       <div class="bg-white shadow rounded-lg p-6 mb-6">
         <h2 class="text-xl font-bold mb-4">LocalStorage</h2>
         <div class="space-y-2 font-mono text-xs">
-          <div><strong>token:</strong> {{ localStorage.getItem('token') ? 'Present' : 'Not found' }}</div>
-          <div><strong>userInfo:</strong> {{ localStorage.getItem('userInfo') || 'Not found' }}</div>
+          <div><strong>token:</strong> {{ getLocalStorageItem('token') ? 'Present' : 'Not found' }}</div>
+          <div><strong>userInfo:</strong> {{ getLocalStorageItem('userInfo') || 'Not found' }}</div>
         </div>
       </div>
 
@@ -109,5 +109,9 @@ const testApiCall = async () => {
   } catch (error: any) {
     testResult.value = `Error: ${error.message}\n\nResponse: ${JSON.stringify(error.response?.data, null, 2)}`;
   }
+};
+
+const getLocalStorageItem = (key: string) => {
+  return localStorage.getItem(key);
 };
 </script>

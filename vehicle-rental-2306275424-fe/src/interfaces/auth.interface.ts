@@ -31,6 +31,7 @@ export interface LoginResponseData {
   name: string;
   email: string;
   role: string;
+  roles?: string[];
   token: string;
 }
 
@@ -40,6 +41,7 @@ export interface RegisterResponseData {
   name: string;
   email: string;
   role: string;
+  roles?: string[];
   token: string;
 }
 
@@ -51,8 +53,8 @@ export interface BaseResponse<T> {
   data: T;
 }
 
-export interface LoginResponse extends BaseResponse<LoginResponseData> {}
-export interface RegisterResponse extends BaseResponse<RegisterResponseData> {}
+export interface LoginResponse extends BaseResponse<LoginResponseData> { }
+export interface RegisterResponse extends BaseResponse<RegisterResponseData> { }
 
 export interface LogoutResponse {
   message: string;

@@ -24,12 +24,12 @@ const isSuperadmin = computed(() => {
 
 const purchasedCouponIds = computed(() => loyaltyStore.purchasedCoupons?.map(c => c.couponId) || []);
 
-const filteredCoupons = computed(() => {
-  if (filterType.value === 'available') {
-    return loyaltyStore.coupons?.filter(c => !purchasedCouponIds.value.includes(c.id)) || [];
-  } else {
-    return loyaltyStore.purchasedCoupons || [];
-  }
+const availableCouponsList = computed(() => {
+  return loyaltyStore.coupons?.filter(c => !purchasedCouponIds.value.includes(c.id)) || [];
+});
+
+const purchasedCouponsList = computed(() => {
+  return loyaltyStore.purchasedCoupons || [];
 });
 
 const hasInsufficientPoints = computed(() => {
@@ -208,12 +208,12 @@ const formatDate = (date: string) => {
 
       <!-- Available Coupons -->
       <div v-if="filterType === 'available'">
-        <div v-if="filteredCoupons.length === 0" class="text-center py-12 bg-gray-50 rounded-xl">
+        <div v-if="availableCouponsList.length === 0" class="text-center py-12 bg-gray-50 rounded-xl">
           <p class="text-gray-600 text-lg">All coupons have been purchased!</p>
         </div>
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div
-            v-for="coupon in filteredCoupons"
+            v-for="coupon in availableCouponsList"
             :key="coupon.id"
             class="coupon-ticket group"
           >
@@ -266,7 +266,7 @@ const formatDate = (date: string) => {
 
       <!-- Purchased Coupons -->
       <div v-else>
-        <div v-if="filteredCoupons.length === 0" class="text-center py-16 bg-gray-50 rounded-xl">
+        <div v-if="purchasedCouponsList.length === 0" class="text-center py-16 bg-gray-50 rounded-xl">
           <svg class="w-24 h-24 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
           </svg>
@@ -280,7 +280,7 @@ const formatDate = (date: string) => {
         </div>
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div
-            v-for="coupon in filteredCoupons"
+            v-for="coupon in purchasedCouponsList"
             :key="coupon.id"
             class="coupon-ticket-purchased"
             :class="{ 'opacity-60': coupon.isUsed }"

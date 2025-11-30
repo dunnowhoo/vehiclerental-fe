@@ -16,7 +16,21 @@ const authStore = useAuthStore()
 
 const vehicleId = route.params.id as string
 
-const formData = ref({
+const formData = ref<{
+  id: string;
+  rentalVendorId: string | undefined;
+  type: string;
+  brand: string;
+  model: string;
+  productionYear: number;
+  location: string;
+  licensePlate: string;
+  capacity: number;
+  transmission: string;
+  fuelType: string;
+  price: number;
+  status: string;
+}>({
   id: '',
   rentalVendorId: undefined,
   type: '',
