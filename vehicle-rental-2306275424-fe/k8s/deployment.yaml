@@ -19,6 +19,25 @@ spec:
           image: dunnowho/vehiclerental-fe:REPLACE_ME_TAG 
           ports:
             - containerPort: 80 
+          env:
+            # Vehicle Rental Backend URL
+            - name: VITE_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: vehiclerental-fe-config
+                  key: VITE_API_URL
+            # Profile/Auth Service URL
+            - name: VITE_AUTH_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: vehiclerental-fe-config
+                  key: VITE_AUTH_SERVICE_URL
+            # Insurance Policy Service URL
+            - name: VITE_API_POLICY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: vehiclerental-fe-config
+                  key: VITE_API_POLICY_URL
           resources:
             requests:
               cpu: 50m

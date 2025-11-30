@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vehiclerental-fe-config
+  namespace: default
+data:
+  # Vehicle Rental Backend URL
+  VITE_API_URL: "http://2306275424-be.hafizmuh.site"
+  
+  # Profile/Auth Service URL
+  VITE_AUTH_SERVICE_URL: "http://2306275576-be.hafizmuh.site"
+  
+  # Insurance Policy Service URL
+  VITE_API_POLICY_URL: "http://2306207291-fe.hafizmuh.site"
