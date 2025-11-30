@@ -5,9 +5,13 @@ WORKDIR /app
 
 # Variabel yang DITERIMA saat docker build --build-arg
 ARG VITE_API_URL
+ARG VITE_AUTH_SERVICE_URL
+ARG VITE_API_POLICY_URL
 
 # Variabel yang DITETAPKAN di environment container
 ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_AUTH_SERVICE_URL=$VITE_AUTH_SERVICE_URL
+ENV VITE_API_POLICY_URL=$VITE_API_POLICY_URL
 
 # Copy package files dan instal dependensi
 COPY package*.json ./
@@ -19,7 +23,9 @@ COPY . .
 
 # Buat file .env.production untuk Vite
 # Gunakan echo untuk menimpa file dan pastikan variabel diakses saat build
-RUN echo "VITE_API_URL=$VITE_API_URL" > .env.production
+RUN echo "VITE_API_URL=$VITE_API_URL" > .env.production && \
+    echo "VITE_AUTH_SERVICE_URL=$VITE_AUTH_SERVICE_URL" >> .env.production && \
+    echo "VITE_API_POLICY_URL=$VITE_API_POLICY_URL" >> .env.production
 
 # Jalankan build frontend
 RUN npm run build
